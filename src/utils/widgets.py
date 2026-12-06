@@ -34,5 +34,7 @@ def button(c, box, label, color, text_color=t.BG):
     return box
 
 
-def hit(box, x, y):
-    return box is not None and box[0] <= x <= box[2] and box[1] <= y <= box[3]
+def hit(box, x, y, pad=0):
+    """True if (x, y) is inside `box`, grown by `pad` pixels on each side (fat-finger margin)."""
+    return (box is not None and box[0] - pad <= x <= box[2] + pad
+            and box[1] - pad <= y <= box[3] + pad)

@@ -54,7 +54,10 @@ class App:
             time.sleep(1)
 
     def on_tap(self, x, y):
-        if not self.current.on_tap(x, y):  # a button may consume the tap
+        consumed = self.current.on_tap(x, y)  # a button may consume the tap
+        print(f"tap ({x:.0f},{y:.0f}) on '{self.current.cfg['type']}' ->",
+              "button" if consumed else "next screen", flush=True)
+        if not consumed:
             self.idx = (self.idx + 1) % len(self.screens)
         self.bump()
 

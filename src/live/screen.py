@@ -9,6 +9,7 @@ from ..utils.widgets import button, header, hit
 from .stream import Streamer, has_webcam
 
 BUTTON = (40, 226, 440, 286)
+TAP_MARGIN = 25  # extra pixels around the button that still count as a tap
 
 
 def camera_icon(c, cx, cy, s, color, slash=False):
@@ -27,7 +28,6 @@ class LiveScreen(Screen):
         super().__init__(cfg)
         self.streamer = Streamer()
         self.cam = has_webcam()
-        self.button = None
 
     @property
     def ticks(self):
@@ -40,8 +40,13 @@ class LiveScreen(Screen):
         self.streamer.poll()
         self.cam = has_webcam()
 
+    @property
+    def button(self):
+        """Box of the active button, derived from state (not from the last render)."""
+        return BUTTON if (self.streamer.running or self.cam) else None
+
     def on_tap(self, x, y):
-        if not hit(self.button, x, y):
+        if not hit(self.button, x, y, TAP_MARGIN):
             return False
         if self.streamer.running:
             self.streamer.stop()
@@ -65,7 +70,6 @@ class LiveScreen(Screen):
         header(c, self.cfg["name"], subtitle,
                lambda c: camera_icon(c, 36, 31, 17, t.RED if running else t.TEAL))
         c.rect((12, 72, 468, 298), 14, t.CARD)
-        self.button = None
 
         if running:
             e = int(s.elapsed())
@@ -73,7 +77,7 @@ class LiveScreen(Screen):
             c.text(208, 108, "EN DIRECT", font(28, True), t.RED, "lm")
             c.text(240, 170, f"{e // 3600:02d}:{e % 3600 // 60:02d}:{e % 60:02d}",
                    font(56, True), t.WHITE, "mm")
-            self.button = button(c, BUTTON, "ARRÊTER LE LIVE", t.RED, t.WHITE)
+            button(c, BUTTON, "ARRÊTER LE LIVE", t.RED, t.WHITE)
         elif not self.cam:
             camera_icon(c, 240, 130, 38, t.DIM, slash=True)
             c.text(240, 205, "Aucune webcam détectée", font(24, True), t.WHITE, "mm")
@@ -85,4 +89,4 @@ class LiveScreen(Screen):
                 c.text(240, 172, s.last_error[:52], font(12), t.GREY, "mm")
             else:
                 c.text(240, 150, "Webcam détectée", font(16), t.GREEN, "mm")
-            self.button = button(c, BUTTON, "LANCER LE LIVE", t.GREEN)
+            button(c, BUTTON, "LANCER LE LIVE", t.GREEN)
