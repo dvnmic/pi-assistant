@@ -41,7 +41,7 @@ class TramScreen(Screen):
         if tram is None:
             c.text(240, y0 + 54, "Pas d'autre tram", font(20), t.GREY, "mm")
             return
-        ts, _, live = tram[:3]
+        ts = tram[0]
         m = max(0, round((ts - time.time()) / 60))
         if m == 0:
             c.text(36, y0 + 38, "Maintenant", font(34, True), t.GREEN)
@@ -49,10 +49,7 @@ class TramScreen(Screen):
             big = font(68, True)
             c.text(36, y0 + 12, str(m), big, t.WHITE)
             c.text(36 + c.width(str(m), big) + 10, y0 + 78, "min", font(24), t.GREY, "ls")
-        # Realtime = measured by the network; otherwise it is only the timetable
-        caption, col = ("Départ réel", t.GREEN) if live else ("Départ prévu", t.ORANGE)
-        c.dot(452 - c.width(caption, font(14)) - 12, y0 + 33, 5, col)
-        c.text(452, y0 + 24, caption, font(14), col, "ra")
+        c.text(452, y0 + 24, "Départ", font(14), t.GREY, "ra")
         c.text(452, y0 + 44, time.strftime("%H:%M", time.localtime(ts)), font(40, True), t.WHITE, "ra")
 
     def render(self, c):
