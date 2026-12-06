@@ -1,0 +1,15 @@
+[Unit]
+Description=pi-home LCD dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+SupplementaryGroups=video input
+WorkingDirectory=/home/pi/pi-home
+ExecStart=/usr/bin/python3 /home/pi/pi-home/tram_lcd.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
