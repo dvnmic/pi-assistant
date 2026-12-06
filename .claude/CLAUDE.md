@@ -26,7 +26,8 @@ then list it in `SCREENS` in `config.py`.
 
 ## Constraints
 
-- Keep it light: Pi 4 with 2 GB RAM, no heavy dependencies (Pillow, requests, numpy only).
+- Keep it light: Pi 4 with 2 GB RAM, no heavy dependencies (Pillow, numpy, requests, gtfs-realtime-bindings, icalendar,
+  recurring-ical-events; prefer the standard library otherwise).
 - Never commit secrets: the YouTube stream key lives in `~/.ytkey` and the Google Calendar secret
   iCal URL in `~/.gcal_url` (both outside the repo).
 - Preview without a Pi: `python -m src --png preview.png` (demo data, one PNG per screen).
