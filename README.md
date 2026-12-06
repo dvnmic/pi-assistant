@@ -17,13 +17,13 @@ prochain tram + météo. **Un toucher sur l'écran change d'arrêt** (Les Aubes 
 ## Installation sur le Pi
 
 ```bash
-sudo apt install -y python3-pil fonts-dejavu-core git
-git clone <URL_DU_REPO> ~/pi-home
+git clone https://github.com/dvnmic/pi-assistant.git ~/pi-home
 cd ~/pi-home
-python3 -m venv --system-site-packages .venv
-.venv/bin/pip install -r requirements.txt
+./install.sh            # paquets, venv, dépendances, groupes video/input
 .venv/bin/python tram_lcd.py
 ```
+
+`./install.sh --service` installe en plus le démarrage automatique (systemd).
 
 Mise à jour : `cd ~/pi-home && git pull && sudo systemctl restart pi-home` (ou relancer le script). Le premier lancement télécharge et analyse le GTFS (quelques dizaines de secondes), ensuite c'est mis en cache.
 
