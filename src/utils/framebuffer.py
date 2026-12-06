@@ -1,7 +1,7 @@
-"""Écriture d'une image Pillow sur /dev/fb0 (RGB565)."""
+"""Write a Pillow image to /dev/fb0 (RGB565)."""
 try:
     import numpy as np
-except ImportError:  # plus lent mais fonctionne sans numpy
+except ImportError:  # slower, but works without numpy
     np = None
 
 

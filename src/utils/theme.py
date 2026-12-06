@@ -1,9 +1,9 @@
-"""Dimensions, couleurs et polices partagées par tous les écrans."""
+"""Dimensions, colors and fonts shared by every screen."""
 import os
 
 from PIL import ImageFont
 
-W, H, S = 480, 320, 2  # dessin en 2x puis réduction (bords lisses)
+W, H, S = 480, 320, 2  # logical size; drawn at 2x then downscaled for smooth edges
 
 BG, CARD, TEAL = (11, 16, 32), (22, 30, 56), (0, 184, 169)
 WHITE, GREY, DIM = (240, 244, 255), (140, 150, 180), (90, 100, 130)

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Stream webcam + micro vers YouTube Live (RTMP) avec ffmpeg.
+# Stream webcam + microphone to YouTube Live (RTMP) with ffmpeg.
 #
-# La clé de stream est lue dans ~/.ytkey (jamais dans le repo) :
+# The stream key is read from ~/.ytkey (never stored in the repo):
 #   echo "xxxx-xxxx-xxxx-xxxx-xxxx" > ~/.ytkey && chmod 600 ~/.ytkey
 #
-# Réglages modifiables par variables d'environnement, ex. :
+# Settings can be overridden with environment variables, e.g.:
 #   WIDTH=1920 HEIGHT=1080 BITRATE=4500k ./scripts/stream.sh
-#   ./scripts/stream.sh --devices      # liste les périphériques audio/vidéo
+#   ./scripts/stream.sh --devices      # list video/audio devices
 
-# ---- Réglages (surchargeables) ----
+# ---- Settings (overridable) ----
 WIDTH=${WIDTH:-1280}
 HEIGHT=${HEIGHT:-720}
 FPS=${FPS:-30}
@@ -20,19 +20,19 @@ KEY_FILE=${KEY_FILE:-$HOME/.ytkey}
 # -----------------------------------
 
 if [[ "${1:-}" == "--devices" ]]; then
-    echo "== Vidéo =="; ls /dev/video* 2>/dev/null
+    echo "== Video =="; ls /dev/video* 2>/dev/null
     v4l2-ctl --list-formats-ext -d "$VIDEO_DEV" 2>/dev/null || true
-    echo "== Audio (entrées) =="; arecord -L | grep -E '^(plughw|hw):' || true
+    echo "== Audio (inputs) =="; arecord -L | grep -E '^(plughw|hw):' || true
     exit 0
 fi
 
 if [[ ! -r "$KEY_FILE" ]]; then
-    echo "Clé YouTube introuvable : $KEY_FILE" >&2
+    echo "YouTube stream key not found: $KEY_FILE" >&2
     exit 1
 fi
 KEY=$(tr -d '[:space:]' < "$KEY_FILE")
 
-# Attendre que la webcam soit présente
+# Wait until the webcam is present
 while [ ! -e "$VIDEO_DEV" ]; do sleep 5; done
 
 exec ffmpeg -hide_banner -loglevel warning -stats \

@@ -1,4 +1,4 @@
-"""Éléments communs : en-tête avec horloge, pied de page avec points de pagination."""
+"""Shared UI pieces: header with clock, footer with page dots, buttons."""
 import time
 
 from . import theme as t
@@ -6,7 +6,7 @@ from .theme import font
 
 
 def header(c, title, subtitle, icon=None):
-    """`icon(c)` dessine une icône à gauche (zone 0..66 px) ; le texte se décale alors."""
+    """Draw the top bar. `icon(c)` draws an icon on the left (0..66 px); text shifts right."""
     c.rect((0, 0, t.W, 62), 0, t.CARD)
     if icon:
         icon(c)
@@ -16,13 +16,23 @@ def header(c, title, subtitle, icon=None):
     c.text(466, 12, time.strftime("%H:%M"), font(22, True), t.WHITE, "ra")
 
 
-def footer(c, error, updated, index, count):
+def footer(c, error, status, index, count):
+    """Bottom line: error (red) or status text on the left, page dots on the right."""
     f = font(12)
     if error:
-        c.text(12, 308, f"offline: {error}"[:46], f, t.RED, "lm")
-    elif updated:
-        c.text(12, 308, f"updated {time.strftime('%H:%M:%S', time.localtime(updated))}", f, t.DIM, "lm")
-    else:
-        c.text(12, 308, "loading...", f, t.DIM, "lm")
+        c.text(12, 308, f"hors ligne: {error}"[:46], f, t.RED, "lm")
+    elif status:
+        c.text(12, 308, status, f, t.DIM, "lm")
     for i in range(count):
         c.dot(t.W - 14 - (count - 1 - i) * 12, 308, 3.5, t.TEAL if i == index else t.DIM)
+
+
+def button(c, box, label, color, text_color=t.BG):
+    """Draw a big rounded button; returns its box so the caller can hit-test taps."""
+    c.rect(box, 16, color)
+    c.text((box[0] + box[2]) / 2, (box[1] + box[3]) / 2, label, font(24, True), text_color, "mm")
+    return box
+
+
+def hit(box, x, y):
+    return box is not None and box[0] <= x <= box[2] and box[1] <= y <= box[3]

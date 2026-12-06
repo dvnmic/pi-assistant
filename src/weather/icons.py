@@ -1,4 +1,4 @@
-"""Icônes météo dessinées avec des formes simples (pas d'image à installer)."""
+"""Weather icons drawn with simple shapes (no image files to install)."""
 import math
 
 SUN, CLOUD, RAIN, SNOW = (255, 200, 60), (175, 185, 210), (90, 160, 255), (225, 235, 255)

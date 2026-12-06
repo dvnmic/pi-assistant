@@ -1,65 +1,73 @@
 # pi-home
 
-Dashboard pour écran LCD tactile 3,5" (480x320, framebuffer `/dev/fb0`) sur Raspberry Pi.
-**Un toucher sur l'écran passe à l'écran suivant** : Les Aubes -> Pompignan -> Météo -> ...
+Touch dashboard for a Raspberry Pi with a 3.5" LCD (480x320, framebuffer `/dev/fb0`).
+**Tap the screen to switch screens**: tram (Les Aubes) -> weather (Montpellier) -> YouTube live -> ...
+The on-screen text is in French; the code and docs are in English.
 
-## Structure
+## Layout
 
 ```
 src/
-  app.py            boucle principale (écrans, threads, tactile, affichage)
-  config.py         liste des écrans, coordonnées météo, rafraîchissements
-  tram/             gtfs.py (données TaM GTFS + temps réel), screen.py (écran)
-  weather/          api.py (Open-Meteo), icons.py, screen.py (écran)
-  utils/            theme, canvas, widgets (en-tête/pied), framebuffer, touch, screen (classe de base)
+  app.py            main loop (update thread, touch thread, display)
+  config.py         screen list, coordinates, refresh rates, touch calibration
+  tram/             gtfs.py (TaM GTFS + realtime), screen.py (next two trams)
+  weather/          api.py (Open-Meteo), icons.py, screen.py (today + tomorrow)
+  live/             stream.py (start/stop stream.sh), screen.py (start/stop buttons)
+  utils/            theme, canvas, widgets, framebuffer, touch, screen (base class)
 scripts/
-  stream.sh         stream webcam + micro vers YouTube Live (ffmpeg)
-  pi-stream.service démarrage auto du stream (systemd)
+  stream.sh         webcam + mic -> YouTube Live (ffmpeg)
+  pi-stream.service systemd unit to stream at boot (optional)
 ```
 
-Ajouter un écran : créer un dossier `src/<nom>/` avec une classe qui hérite de `utils.screen.Screen`
-(`update()` récupère les données, `render(c)` dessine), l'enregistrer dans `SCREEN_TYPES` (`app.py`)
-et l'ajouter dans `SCREENS` (`config.py`).
+To add a screen: create `src/<name>/screen.py` with a `Screen` subclass (`update()` fetches data,
+`render(c)` draws, optional `on_tap(x, y)` for buttons), register it in `SCREEN_TYPES` (`app.py`)
+and list it in `SCREENS` (`config.py`).
 
-## Installation sur le Pi
+## Install on the Pi
 
 ```bash
 git clone https://github.com/dvnmic/pi-assistant.git ~/pi-home
 cd ~/pi-home
-./install.sh            # paquets, venv, dépendances, groupes video/input
+./install.sh                 # packages, venv, dependencies, video/input/audio groups
 .venv/bin/python -m src
 ```
 
-`./install.sh --service` installe en plus le démarrage automatique (systemd).
+`./install.sh --service` also installs the dashboard as a systemd service (starts at boot).
 
-Mise à jour : `cd ~/pi-home && git pull && sudo systemctl restart pi-home` (ou relancer le script).
-Le premier lancement télécharge et analyse le GTFS (quelques dizaines de secondes), ensuite c'est en cache.
+Update: `cd ~/pi-home && git pull && sudo systemctl restart pi-home` (or just restart the script).
+The first run downloads and parses the GTFS feed (can take a while), then it is cached.
 
-## Stream webcam YouTube
+## YouTube live
 
-```bash
-echo "TA-CLE-DE-STREAM" > ~/.ytkey && chmod 600 ~/.ytkey   # clé YouTube Studio, jamais dans git
-./scripts/stream.sh --devices                               # vérifier webcam et nom du micro
-./scripts/stream.sh                                         # démarrer (Ctrl+C pour arrêter)
-WIDTH=1920 HEIGHT=1080 BITRATE=4500k ./scripts/stream.sh    # autre qualité
-./install.sh --stream                                       # démarrage auto au boot
-```
-
-Si le micro n'est pas `plughw:CARD=Camera,DEV=0`, utiliser `AUDIO_DEV=... ./scripts/stream.sh`.
-L'encodage x264 en 720p30 charge fortement le CPU du Pi : le dashboard peut ramer en même temps.
-
-## Tactile
-
-Le périphérique est détecté automatiquement. Si rien ne se passe au toucher :
+The live screen starts/stops `scripts/stream.sh` from the touchscreen. It shows a message when no
+webcam is detected, and otherwise asks whether to start the live (green button) or lets you stop
+it (red button). Taps outside the button switch to the next screen.
 
 ```bash
-cat /proc/bus/input/devices | grep -i -A4 touch    # repérer eventN
-TOUCH_DEVICE=/dev/input/event0 .venv/bin/python -m src
+echo "YOUR-STREAM-KEY" > ~/.ytkey && chmod 600 ~/.ytkey    # from YouTube Studio, never commit it
+./scripts/stream.sh --devices                               # list webcam and mic names
+./scripts/stream.sh                                         # stream from the terminal (Ctrl+C to stop)
+WIDTH=1920 HEIGHT=1080 BITRATE=4500k ./scripts/stream.sh    # other quality
+./install.sh --stream                                       # stream at boot (systemd), instead of the button
 ```
 
-## Aperçu sans Pi
+If the mic is not `plughw:CARD=Camera,DEV=0`, set `AUDIO_DEV=...`. Software x264 encoding at 720p30
+loads the Pi 4 CPU heavily, so the dashboard may lag while streaming.
+
+## Touch
+
+The input device is detected automatically. Check and calibrate:
+
+```bash
+.venv/bin/python -m src --touch-test      # prints the pixel position of each tap
+```
+
+If taps land in the wrong place, toggle `swap_xy`, `invert_x`, `invert_y` in `TOUCH` (`src/config.py`).
+To force a device: `TOUCH_DEVICE=/dev/input/event0 .venv/bin/python -m src`.
+
+## Preview without a Pi
 
 ```bash
 pip install pillow
-python -m src --png apercu.png   # un PNG par écran, données de démo
+python -m src --png preview.png    # one PNG per screen, demo data
 ```

@@ -1,17 +1,18 @@
-"""Boucle principale : écrans, threads de mise à jour, tactile, affichage."""
+"""Main loop: screens, update thread, touch handling, display."""
 import os
 import sys
 import threading
 import time
 
 from . import config
+from .live.screen import LiveScreen
 from .tram.screen import TramScreen
 from .utils import framebuffer, touch
 from .utils.canvas import Canvas
 from .utils.widgets import footer
 from .weather.screen import WeatherScreen
 
-SCREEN_TYPES = {"tram": TramScreen, "weather": WeatherScreen}
+SCREEN_TYPES = {"tram": TramScreen, "weather": WeatherScreen, "live": LiveScreen}
 
 
 class App:
@@ -21,15 +22,19 @@ class App:
         self.version = 0
         self.changed = threading.Event()
 
+    @property
+    def current(self):
+        return self.screens[self.idx]
+
     def bump(self):
         self.version += 1
         self.changed.set()
 
     def draw(self):
-        s = self.screens[self.idx]
+        s = self.current
         c = Canvas()
         s.render(c)
-        footer(c, s.error, s.updated, self.idx, len(self.screens))
+        footer(c, s.error, s.status_text(), self.idx, len(self.screens))
         return c.result()
 
     # --- threads ---
@@ -44,11 +49,13 @@ class App:
                     except Exception as e:
                         s.error = str(e)
                     due[id(s)] = time.time() + s.refresh
-                    self.bump()
+                    if s is self.current:
+                        self.bump()
             time.sleep(1)
 
-    def on_tap(self):
-        self.idx = (self.idx + 1) % len(self.screens)
+    def on_tap(self, x, y):
+        if not self.current.on_tap(x, y):  # a button may consume the tap
+            self.idx = (self.idx + 1) % len(self.screens)
         self.bump()
 
     def run(self):
@@ -58,25 +65,34 @@ class App:
         while True:
             self.changed.wait(1)
             self.changed.clear()
-            key = (self.idx, self.version, time.strftime("%H:%M"))
+            clock = time.strftime("%H:%M:%S" if self.current.ticks else "%H:%M")
+            key = (self.idx, self.version, clock)
             if key != last:
                 last = key
                 framebuffer.show(self.draw())
 
 
 def preview(path):
-    """Un PNG par écran, avec des données de démo (sans réseau ni Pi)."""
+    """Write one PNG per screen with demo data (no network, no Pi needed)."""
     app = App()
     root, ext = os.path.splitext(path)
     for i, s in enumerate(app.screens):
         s.demo()
         app.idx = i
-        app.draw().save(f"{root}_{i}_{s.name.lower().replace(' ', '')}{ext}")
-    print("aperçus ->", f"{root}_*{ext}")
+        app.draw().save(f"{root}_{i}_{s.cfg['type']}{ext}")
+    print("previews ->", f"{root}_*{ext}")
+
+
+def touch_test():
+    """Print the pixel coordinates of each tap, to check the TOUCH calibration."""
+    print("Tap the screen corners (Ctrl+C to quit). Expected: top-left ~(0,0), bottom-right ~(480,320).")
+    touch.watch(lambda x, y: print(f"tap at x={x:.0f} y={y:.0f}", flush=True))
 
 
 def main():
     if "--png" in sys.argv:
         preview(sys.argv[sys.argv.index("--png") + 1])
+    elif "--touch-test" in sys.argv:
+        touch_test()
     else:
         App().run()

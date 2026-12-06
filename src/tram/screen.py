@@ -1,4 +1,4 @@
-"""Écran « prochain tram »."""
+"""Tram screen: the next two departures."""
 import time
 
 from .. import config
@@ -27,39 +27,43 @@ class TramScreen(Screen):
         self.trams = []  # [(timestamp, headsign, live)]
 
     def update(self):
-        from . import gtfs  # import tardif : requests/protobuf pas requis pour l'aperçu
-        self.trams = gtfs.next_trams(3, self.cfg["frm"], self.cfg["to"])
+        from . import gtfs  # lazy import: requests/protobuf are not needed for the preview
+        self.trams = gtfs.next_trams(2, self.cfg["frm"], self.cfg["to"])
 
     def demo(self):
         now = time.time()
         self.trams = [(now + 240, "", True), (now + 720, "", False)]
         self.updated = now
 
+    def _card(self, c, y0, tram, first):
+        c.rect((12, y0, 468, y0 + 108), 14, t.CARD)
+        c.rect((12, y0, 20, y0 + 108), 4, t.TEAL if first else t.DIM)
+        if tram is None:
+            c.text(240, y0 + 54, "Pas d'autre tram", font(20), t.GREY, "mm")
+            return
+        ts, _, live = tram[:3]
+        m = max(0, round((ts - time.time()) / 60))
+        if m == 0:
+            c.text(36, y0 + 38, "Maintenant", font(34, True), t.GREEN)
+        else:
+            big = font(68, True)
+            c.text(36, y0 + 12, str(m), big, t.WHITE)
+            c.text(36 + c.width(str(m), big) + 10, y0 + 78, "min", font(24), t.GREY, "ls")
+        c.text(452, y0 + 18, "Départ", font(14), t.GREY, "ra")
+        c.text(452, y0 + 34, time.strftime("%H:%M", time.localtime(ts)), font(34, True), t.WHITE, "ra")
+        label, col = ("TEMPS RÉEL", t.GREEN) if live else ("HORAIRE", t.ORANGE)
+        w = c.width(label, font(12, True)) + 20
+        c.rect((452 - w, y0 + 76, 452, y0 + 98), 11, col)
+        c.text(452 - w / 2, y0 + 87, label, font(12, True), t.BG, "mm")
+
     def render(self, c):
         header(c, self.cfg["name"], "→  " + self.cfg["dest"], tram_icon)
-        c.rect((12, 72, 468, 298), 14, t.CARD)
-        c.rect((12, 72, 20, 298), 4, t.TEAL)
-
         now = time.time()
-        upcoming = [x for x in self.trams if x[0] > now - 30]
+        upcoming = [x for x in self.trams if x[0] > now - 30][:2]
         if not upcoming:
-            msg = "Loading..." if self.updated is None else "No tram found"
+            c.rect((12, 72, 468, 298), 14, t.CARD)
+            msg = "Chargement..." if self.updated is None else "Aucun tram trouvé"
             c.text(240, 185, msg, font(24), t.GREY, "mm")
             return
-
-        ts, _, live = upcoming[0][:3]
-        m = max(0, round((ts - now) / 60))
-        c.text(36, 88, "NEXT TRAM", font(12, True), t.GREY)
-        if m == 0:
-            c.text(36, 250, "NOW", font(96, True), t.GREEN, "ls")
-        else:
-            big = font(128, True)
-            c.text(36, 250, str(m), big, t.WHITE, "ls")
-            c.text(36 + c.width(str(m), big) + 12, 250, "min", font(28), t.GREY, "ls")
-
-        c.text(452, 88, "Departs", font(14), t.GREY, "ra")
-        c.text(452, 106, time.strftime("%H:%M", time.localtime(ts)), font(34, True), t.WHITE, "ra")
-        label, col = ("LIVE", t.GREEN) if live else ("TIMETABLE", t.ORANGE)
-        w = c.width(label, font(12, True)) + 20
-        c.rect((452 - w, 152, 452, 174), 11, col)
-        c.text(452 - w / 2, 163, label, font(12, True), t.BG, "mm")
+        self._card(c, 72, upcoming[0], True)
+        self._card(c, 190, upcoming[1] if len(upcoming) > 1 else None, False)

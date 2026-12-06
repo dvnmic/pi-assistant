@@ -1,4 +1,4 @@
-"""Petit wrapper Pillow : coordonnées en pixels écran, dessin en 2x."""
+"""Thin Pillow wrapper: coordinates are screen pixels, drawing happens at 2x."""
 from PIL import Image, ImageDraw
 
 from . import theme as t

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Prochains trams TaM Montpellier (GTFS + temps réel).
+"""Next trams for TaM Montpellier (static GTFS + realtime feed).
 
-    python3 tram.py                     # Les Aubes -> Corum
-    python3 tram.py pompignan corum     # autre arrêt
+    python3 -m src.tram.gtfs                    # Les Aubes -> Corum
+    python3 -m src.tram.gtfs pompignan corum    # any other stop
 """
 import csv, io, sys, time, zipfile, pathlib, datetime as dt
 import requests
@@ -11,7 +11,7 @@ from google.transit import gtfs_realtime_pb2
 BASE = "https://gtfsproxy.e-tam.fr/COMMON/"
 CACHE = pathlib.Path.home() / ".cache" / "tam"; CACHE.mkdir(parents=True, exist_ok=True)
 FROM, TO = "les aubes", "corum"
-_trips_cache = {}  # (frm, to, date, mtime du zip) -> trajets du jour
+_trips_cache = {}  # (from, to, date, zip mtime) -> trips of the day
 
 
 def fetch(name):
@@ -49,8 +49,8 @@ def active_services(z, today):
 
 
 def find_trips(frm=FROM, to=TO):
-    """Trajets du jour passant par `frm` puis `to` (sens le plus court).
-    Le résultat est gardé en mémoire : stop_times.txt est lourd à parser sur un Pi."""
+    """Today's trips going through `frm` then `to` (short direction only).
+    The result is cached in memory: stop_times.txt is heavy to parse on a Pi."""
     path = gtfs_path(); today = dt.date.today()
     key = (frm.lower(), to.lower(), today, path.stat().st_mtime)
     if key in _trips_cache:
@@ -78,7 +78,7 @@ def find_trips(frm=FROM, to=TO):
             found.append((c - a, tid, lst[a][1], lst[a][2], trips[tid]))
     res = []
     if found:
-        best = min(f[0] for f in found)          # garder seulement le sens court
+        best = min(f[0] for f in found)          # keep only the short direction
         midnight = dt.datetime.combine(today, dt.time()).timestamp()
         res = [(tid, sid, midnight + secs(t), tr) for gap, tid, sid, t, tr in found if gap == best]
     _trips_cache.clear()
