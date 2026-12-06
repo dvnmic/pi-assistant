@@ -56,7 +56,10 @@ Google Calendar (web) -> Settings -> your calendar -> *Integrate calendar* ->
 echo "https://calendar.google.com/calendar/ical/....../basic.ics" > ~/.gcal_url && chmod 600 ~/.gcal_url
 ```
 
-Anyone with this URL can read your calendar, so keep it out of the repo (it lives in your home folder).
+Use the **secret** address, not the *public* one (the public address only works for calendars made
+public, otherwise Google answers 401/404). Anyone with the secret URL can read your calendar, so keep it
+out of the repo (it lives in your home folder). If one calendar fails, the footer names it
+(`agenda 2: lien refusé (401)`) and the others still show.
 Recurring events are expanded; the next 7 days are fetched every 10 minutes (`AGENDA_DAYS` in `config.py`).
 
 ## Timer alarm
@@ -91,6 +94,8 @@ sudo systemctl stop pi-home          # only if the service is installed
 .venv/bin/python -m src --touch-test # check: prints raw and pixel coordinates of each tap
 ```
 
+The tap position is the median of the samples read while the finger is down (the last sample before
+release is unreliable on resistive screens). Re-run `--calibrate` after upgrading from an older version.
 Calibration detects swapped/inverted axes and the real raw range, and is saved to
 `touch_calibration.json` (git-ignored, per device). Without it, the `TOUCH` flags in
 `src/config.py` are used. To force a device: `TOUCH_DEVICE=/dev/input/event0 .venv/bin/python -m src`.

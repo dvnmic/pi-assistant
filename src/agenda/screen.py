@@ -28,6 +28,7 @@ class AgendaScreen(Screen):
     def __init__(self, cfg):
         super().__init__(cfg)
         self.events = []
+        self.warnings = []  # calendars that failed while others worked
         self.configured = True
 
     def update(self):
@@ -35,7 +36,10 @@ class AgendaScreen(Screen):
         urls = events.read_urls(config.CALENDAR_URL_FILE)
         self.configured = bool(urls)
         if urls:
-            self.events = events.fetch_events(urls, config.AGENDA_DAYS)
+            self.events, self.warnings = events.fetch_events(urls, config.AGENDA_DAYS)
+
+    def status_text(self):
+        return " ; ".join(self.warnings) if self.warnings else super().status_text()
 
     def demo(self):
         now = dt.datetime.now().astimezone()

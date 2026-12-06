@@ -16,6 +16,7 @@ MAIN_BUTTON = (12, 240, 312, 296)
 CLEAR_BUTTON = (324, 240, 468, 296)
 STOP_BUTTON = (12, 182, 468, 296)  # replaces the others when the timer is finished
 PAD = (50, 62, 104)  # neutral button color
+TAP_MARGIN = 4       # extra pixels around a button that still count as a tap
 
 
 def timer_icon(c):
@@ -87,18 +88,18 @@ class TimerScreen(Screen):
 
     def on_tap(self, x, y):
         if self.finished:
-            if hit(STOP_BUTTON, x, y):
+            if hit(STOP_BUTTON, x, y, TAP_MARGIN):
                 self._clear()
                 return True
             return False
         for box, _, seconds in ADD_BUTTONS:
-            if hit(box, x, y):
+            if hit(box, x, y, TAP_MARGIN):
                 self._add(seconds)
                 return True
-        if hit(MAIN_BUTTON, x, y):
+        if hit(MAIN_BUTTON, x, y, TAP_MARGIN):
             self._toggle()
             return True
-        if hit(CLEAR_BUTTON, x, y):
+        if hit(CLEAR_BUTTON, x, y, TAP_MARGIN):
             self._clear()
             return True
         return False

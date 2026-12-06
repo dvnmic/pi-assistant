@@ -20,7 +20,7 @@ def footer(c, error, status, index, count):
     """Bottom line: error (red) or status text on the left, page dots on the right."""
     f = font(12)
     if error:
-        c.text(12, 308, f"hors ligne: {error}"[:46], f, t.RED, "lm")
+        c.text(12, 308, f"erreur: {error}"[:46], f, t.RED, "lm")
     elif status:
         c.text(12, 308, status, f, t.DIM, "lm")
     for i in range(count):

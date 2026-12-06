@@ -14,7 +14,7 @@ from pathlib import Path
 from .. import config
 from . import theme
 
-EV_KEY, EV_ABS = 1, 3
+EV_SYN, EV_KEY, EV_ABS = 0, 1, 3
 BTN_TOUCH = 0x14A
 X_CODES = (0x00, 0x35)  # ABS_X, ABS_MT_POSITION_X
 Y_CODES = (0x01, 0x36)  # ABS_Y, ABS_MT_POSITION_Y
@@ -115,8 +115,20 @@ def compute_calibration(raws, margin):
     }
 
 
+def _median(samples):
+    """Per-axis median of (x, y) samples; None when empty."""
+    if not samples:
+        return None
+    xs, ys = sorted(p[0] for p in samples), sorted(p[1] for p in samples)
+    return xs[len(xs) // 2], ys[len(ys) // 2]
+
+
 def events(debounce=0.3):
-    """Blocking generator: yields (raw_x, raw_y, x_range, y_range) at each finger release."""
+    """Blocking generator: yields (raw_x, raw_y, x_range, y_range) once per tap, at finger release.
+
+    The position is the median of all samples reported while the finger is down: on resistive
+    screens the very last sample before release is often wrong, so it is not used on its own.
+    """
     last = 0.0
     while True:
         path = find_device()
@@ -129,6 +141,7 @@ def events(debounce=0.3):
                 ranges = {c: _abs_range(fd, c) for c in X_CODES + Y_CODES}
                 rx = ry = 0
                 x_range, y_range = ranges[X_CODES[0]], ranges[Y_CODES[0]]
+                down, samples = False, []
                 while True:
                     data = f.read(_EVENT.size)
                     if len(data) < _EVENT.size:
@@ -138,12 +151,19 @@ def events(debounce=0.3):
                         rx, x_range = val, ranges[code]
                     elif typ == EV_ABS and code in Y_CODES:
                         ry, y_range = val, ranges[code]
-                    elif typ == EV_KEY and code == BTN_TOUCH and val == 0:
-                        # Fire on release: the last reported position is the most reliable.
-                        now = time.monotonic()
-                        if now - last > debounce:
-                            last = now
-                            yield rx, ry, x_range, y_range
+                    elif typ == EV_SYN and code == 0:
+                        if down:
+                            samples.append((rx, ry))  # one sample per report
+                    elif typ == EV_KEY and code == BTN_TOUCH:
+                        if val == 1:
+                            down, samples = True, []
+                        elif val == 0:
+                            point = _median(samples) or (rx, ry)
+                            down, samples = False, []
+                            now = time.monotonic()
+                            if now - last > debounce:
+                                last = now
+                                yield point[0], point[1], x_range, y_range
         except OSError:
             time.sleep(5)
 
