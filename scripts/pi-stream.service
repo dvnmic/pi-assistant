@@ -1,0 +1,15 @@
+[Unit]
+Description=pi-home webcam stream to YouTube
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+SupplementaryGroups=video audio
+WorkingDirectory=/home/pi/pi-home
+ExecStart=/home/pi/pi-home/scripts/stream.sh
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

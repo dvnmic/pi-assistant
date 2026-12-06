@@ -12,6 +12,9 @@ src/
   tram/             gtfs.py (données TaM GTFS + temps réel), screen.py (écran)
   weather/          api.py (Open-Meteo), icons.py, screen.py (écran)
   utils/            theme, canvas, widgets (en-tête/pied), framebuffer, touch, screen (classe de base)
+scripts/
+  stream.sh         stream webcam + micro vers YouTube Live (ffmpeg)
+  pi-stream.service démarrage auto du stream (systemd)
 ```
 
 Ajouter un écran : créer un dossier `src/<nom>/` avec une classe qui hérite de `utils.screen.Screen`
@@ -31,6 +34,19 @@ cd ~/pi-home
 
 Mise à jour : `cd ~/pi-home && git pull && sudo systemctl restart pi-home` (ou relancer le script).
 Le premier lancement télécharge et analyse le GTFS (quelques dizaines de secondes), ensuite c'est en cache.
+
+## Stream webcam YouTube
+
+```bash
+echo "TA-CLE-DE-STREAM" > ~/.ytkey && chmod 600 ~/.ytkey   # clé YouTube Studio, jamais dans git
+./scripts/stream.sh --devices                               # vérifier webcam et nom du micro
+./scripts/stream.sh                                         # démarrer (Ctrl+C pour arrêter)
+WIDTH=1920 HEIGHT=1080 BITRATE=4500k ./scripts/stream.sh    # autre qualité
+./install.sh --stream                                       # démarrage auto au boot
+```
+
+Si le micro n'est pas `plughw:CARD=Camera,DEV=0`, utiliser `AUDIO_DEV=... ./scripts/stream.sh`.
+L'encodage x264 en 720p30 charge fortement le CPU du Pi : le dashboard peut ramer en même temps.
 
 ## Tactile
 
