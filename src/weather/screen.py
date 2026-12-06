@@ -37,15 +37,14 @@ class WeatherScreen(Screen):
 
         wx, today, tomorrow = self.wx, self.wx["today"], self.wx["tomorrow"]
 
-        # Today: current temperature, label, high/low and rain chance
+        # Today: current temperature, label, min/max and rain chance
         kind, label = api.describe(wx["code"])
         c.rect((12, 72, 468, 188), 14, t.CARD)
         icons.draw(c, kind, 64, 128, 38)
         c.text(116, 78, f"{wx['temp']}°", font(68, True), t.WHITE)
         c.text(118, 158, label, font(16), t.GREY)
-        c.text(452, 90, f"{today['max']}° / {today['min']}°", font(24), t.WHITE, "ra")
-        rain_col = icons.RAIN if today["rain"] >= 40 else t.GREY
-        c.text(452, 128, f"Pluie {today['rain']}%", font(20), rain_col, "ra")
+        self._min_max(c, 348, 420, 84, today, 34)
+        self._rain(c, 452, 150, today["rain"], 20)
 
         # Tomorrow
         kind, label = api.describe(tomorrow["code"])
@@ -53,6 +52,17 @@ class WeatherScreen(Screen):
         c.text(28, 210, "DEMAIN", font(12, True), t.TEAL)
         icons.draw(c, kind, 64, 262, 28)
         c.text(112, 232, label, font(22, True), t.WHITE)
-        c.text(112, 262, f"{tomorrow['max']}° / {tomorrow['min']}°", font(20), t.GREY)
-        rain_col = icons.RAIN if tomorrow["rain"] >= 40 else t.GREY
-        c.text(452, 262, f"Pluie {tomorrow['rain']}%", font(20), rain_col, "ra")
+        self._rain(c, 112, 264, tomorrow["rain"], 18, "la")
+        self._min_max(c, 348, 420, 214, tomorrow, 30)
+
+    @staticmethod
+    def _min_max(c, x_min, x_max, y, day, size):
+        """Two labelled columns: MIN (cold color) and MAX (hot color), centered on x."""
+        for x, label, key, col in ((x_min, "MIN", "min", t.COLD), (x_max, "MAX", "max", t.HOT)):
+            c.text(x, y, label, font(12, True), col, "ma")
+            c.text(x, y + 16, f"{day[key]}°", font(size, True), col, "ma")
+
+    @staticmethod
+    def _rain(c, x, y, pct, size, anchor="ra"):
+        col = icons.RAIN if pct >= 40 else t.GREY
+        c.text(x, y, f"{pct}% de pluie", font(size), col, anchor)

@@ -8,6 +8,7 @@ W, H, S = 480, 320, 2  # logical size; drawn at 2x then downscaled for smooth ed
 BG, CARD, TEAL = (11, 16, 32), (22, 30, 56), (0, 184, 169)
 WHITE, GREY, DIM = (240, 244, 255), (140, 150, 180), (90, 100, 130)
 GREEN, ORANGE, RED = (60, 210, 120), (255, 170, 60), (255, 90, 90)
+HOT, COLD = (255, 150, 70), (130, 210, 255)  # temperature highs / lows
 
 _BOLD = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "C:/Windows/Fonts/arialbd.ttf"]
 _REG = ["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "C:/Windows/Fonts/arial.ttf"]
