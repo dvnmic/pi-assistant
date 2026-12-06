@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 apercu*.png
 prev*.png
+.venv/

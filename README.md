@@ -8,13 +8,11 @@ prochain tram + météo. **Un toucher sur l'écran change d'arrêt** (Les Aubes 
 | Fichier | Rôle |
 |---|---|
 | `tram_lcd.py` | Interface + boucle principale |
-| `tram.py` | **Ton script tram** (à copier ici, il doit exposer `next_trams(n, **kwargs)`) |
+| `tram.py` | Prochains trams TaM (GTFS + temps réel) ; `python3 tram.py pompignan corum` pour tester en ligne de commande |
 | `config.py` | Arrêts, coordonnées météo, fréquences de rafraîchissement |
 | `weather.py` | Météo Open-Meteo (sans clé) |
 | `touch.py` | Lecture du tactile via `/dev/input` |
 | `pi-home.service` | Démarrage automatique (systemd) |
-
-`next_trams` doit renvoyer une liste de `(timestamp_unix, _, live_bool)`.
 
 ## Installation sur le Pi
 
@@ -22,10 +20,12 @@ prochain tram + météo. **Un toucher sur l'écran change d'arrêt** (Les Aubes 
 sudo apt install -y python3-pil fonts-dejavu-core git
 git clone <URL_DU_REPO> ~/pi-home
 cd ~/pi-home
-python3 tram_lcd.py
+python3 -m venv --system-site-packages .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python tram_lcd.py
 ```
 
-Mise à jour : `cd ~/pi-home && git pull && sudo systemctl restart pi-home` (ou relancer le script).
+Mise à jour : `cd ~/pi-home && git pull && sudo systemctl restart pi-home` (ou relancer le script). Le premier lancement télécharge et analyse le GTFS (quelques dizaines de secondes), ensuite c'est mis en cache.
 
 ## Tactile
 
@@ -33,7 +33,7 @@ Le périphérique est détecté automatiquement. Si rien ne se passe au toucher 
 
 ```bash
 cat /proc/bus/input/devices | grep -i -A4 touch    # repérer eventN
-TOUCH_DEVICE=/dev/input/event0 python3 tram_lcd.py # forcer le bon
+TOUCH_DEVICE=/dev/input/event0 .venv/bin/python tram_lcd.py # forcer le bon
 ```
 
 L'utilisateur doit être dans les groupes `video` et `input`.

@@ -7,7 +7,7 @@ Wants=network-online.target
 User=pi
 SupplementaryGroups=video input
 WorkingDirectory=/home/pi/pi-home
-ExecStart=/usr/bin/python3 /home/pi/pi-home/tram_lcd.py
+ExecStart=/home/pi/pi-home/.venv/bin/python /home/pi/pi-home/tram_lcd.py
 Restart=always
 RestartSec=5
 

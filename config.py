@@ -2,11 +2,10 @@
 
 # Arrêts affichés. Un toucher sur l'écran passe à l'arrêt suivant.
 # "kwargs" est passé tel quel à tram.next_trams(n, **kwargs).
-# Les Aubes = comportement actuel de ton tram.py (aucun argument).
-# Pompignan : adapte kwargs selon ton tram.py (ex. {"stop": "Pompignan"}).
+# kwargs -> tram.next_trams(3, frm=..., to=...) ; par défaut Les Aubes -> Corum.
 STOPS = [
     {"name": "Les Aubes", "dest": "Corum", "kwargs": {}},
-    {"name": "Pompignan", "dest": "Corum", "kwargs": {"stop": "Pompignan"}},
+    {"name": "Pompignan", "dest": "Corum", "kwargs": {"frm": "pompignan", "to": "corum"}},
 ]
 
 # Météo (Open-Meteo, gratuit, sans clé)
