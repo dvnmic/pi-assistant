@@ -44,7 +44,7 @@ class WeatherScreen(Screen):
         c.text(116, 78, f"{wx['temp']}°", font(68, True), t.WHITE)
         c.text(118, 158, label, font(16), t.GREY)
         self._min_max(c, 348, 420, 84, today, 34)
-        self._rain(c, 452, 150, today["rain"], 20)
+        self._rain(c, 452, 150, today["rain"], 18)
 
         # Tomorrow
         kind, label = api.describe(tomorrow["code"])
@@ -64,5 +64,27 @@ class WeatherScreen(Screen):
 
     @staticmethod
     def _rain(c, x, y, pct, size, anchor="ra"):
-        col = icons.RAIN if pct >= 40 else t.GREY
-        c.text(x, y, f"{pct}% de pluie", font(size), col, anchor)
+        """Rain chance as a keyword (not a percentage), preceded by a small drop icon."""
+        text, col = rain_label(pct)
+        f = font(size)
+        gap = size * 0.9  # room taken by the drop icon
+        x0 = x - c.width(text, f) - gap if anchor == "ra" else x  # left edge of icon + text
+        cx, cy = x0 + 5, y + size * 0.62
+        c.dot(cx, cy + 3, 4.5, col)
+        c.poly([(cx, cy - 6), (cx - 4, cy + 1), (cx + 4, cy + 1)], col)
+        c.text(x0 + gap, y, text, f, col)
+
+
+def rain_label(pct):
+    """Rain probability (%) -> (French keyword, color)."""
+    if pct < 10:
+        return "Pas de pluie", t.GREY
+    if pct < 30:
+        return "Risque très faible", t.GREY
+    if pct < 50:
+        return "Risque faible", t.GREY
+    if pct < 70:
+        return "Risque modéré", icons.RAIN
+    if pct < 90:
+        return "Risque élevé", icons.RAIN
+    return "Pluie quasi certaine", icons.RAIN
