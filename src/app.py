@@ -7,7 +7,7 @@ import time
 from . import config
 from .live.screen import LiveScreen
 from .tram.screen import TramScreen
-from .utils import framebuffer, touch
+from .utils import calibrate, framebuffer, touch
 from .utils.canvas import Canvas
 from .utils.widgets import footer
 from .weather.screen import WeatherScreen
@@ -84,9 +84,11 @@ def preview(path):
 
 
 def touch_test():
-    """Print the pixel coordinates of each tap, to check the TOUCH calibration."""
+    """Print raw and pixel coordinates of each tap, to check the touch mapping."""
     print("Tap the screen corners (Ctrl+C to quit). Expected: top-left ~(0,0), bottom-right ~(480,320).")
-    touch.watch(lambda x, y: print(f"tap at x={x:.0f} y={y:.0f}", flush=True))
+    for rx, ry, x_range, y_range in touch.events():
+        x, y = touch.to_pixels(rx, ry, x_range, y_range)
+        print(f"raw=({rx},{ry}) ranges=({x_range},{y_range}) -> pixel x={x:.0f} y={y:.0f}", flush=True)
 
 
 def main():
@@ -94,5 +96,7 @@ def main():
         preview(sys.argv[sys.argv.index("--png") + 1])
     elif "--touch-test" in sys.argv:
         touch_test()
+    elif "--calibrate" in sys.argv:
+        sys.exit(calibrate.run())
     else:
         App().run()

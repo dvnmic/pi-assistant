@@ -56,14 +56,17 @@ loads the Pi 4 CPU heavily, so the dashboard may lag while streaming.
 
 ## Touch
 
-The input device is detected automatically. Check and calibrate:
+The input device is detected automatically. Calibrate it once (stop the service first if it runs):
 
 ```bash
-.venv/bin/python -m src --touch-test      # prints the pixel position of each tap
+sudo systemctl stop pi-home          # only if the service is installed
+.venv/bin/python -m src --calibrate  # tap the 4 crosses shown on the LCD
+.venv/bin/python -m src --touch-test # check: prints raw and pixel coordinates of each tap
 ```
 
-If taps land in the wrong place, toggle `swap_xy`, `invert_x`, `invert_y` in `TOUCH` (`src/config.py`).
-To force a device: `TOUCH_DEVICE=/dev/input/event0 .venv/bin/python -m src`.
+Calibration detects swapped/inverted axes and the real raw range, and is saved to
+`touch_calibration.json` (git-ignored, per device). Without it, the `TOUCH` flags in
+`src/config.py` are used. To force a device: `TOUCH_DEVICE=/dev/input/event0 .venv/bin/python -m src`.
 
 ## Preview without a Pi
 

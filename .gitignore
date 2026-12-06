@@ -5,3 +5,4 @@ prev*.png
 .venv/
 .ytkey
 *.key
+touch_calibration.json

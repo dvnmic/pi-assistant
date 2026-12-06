@@ -1,8 +1,15 @@
-"""Touchscreen taps with pixel coordinates, read from /dev/input (no extra dependency)."""
+"""Touchscreen taps with pixel coordinates, read from /dev/input (no extra dependency).
+
+Raw coordinates are mapped to pixels with, in order of priority:
+1. `touch_calibration.json` (created by `python -m src --calibrate`),
+2. the `TOUCH` flags in config.py (swap/invert) over the range reported by the device.
+"""
+import json
 import os
 import re
 import struct
 import time
+from pathlib import Path
 
 from .. import config
 from . import theme
@@ -12,6 +19,25 @@ BTN_TOUCH = 0x14A
 X_CODES = (0x00, 0x35)  # ABS_X, ABS_MT_POSITION_X
 Y_CODES = (0x01, 0x36)  # ABS_Y, ABS_MT_POSITION_Y
 _EVENT = struct.Struct("llHHi")  # struct input_event (native size, 32/64-bit)
+
+CALIBRATION_FILE = Path(__file__).resolve().parents[2] / "touch_calibration.json"
+_calibration = "unloaded"
+
+
+def load_calibration():
+    global _calibration
+    if _calibration == "unloaded":
+        try:
+            _calibration = json.loads(CALIBRATION_FILE.read_text())
+        except (OSError, ValueError):
+            _calibration = None
+    return _calibration
+
+
+def save_calibration(cal):
+    global _calibration
+    CALIBRATION_FILE.write_text(json.dumps(cal, indent=2))
+    _calibration = cal
 
 
 def find_device():
@@ -43,23 +69,54 @@ def _abs_range(fd, code):
     return 0, 4095
 
 
-def to_pixels(raw_x, raw_y, x_range, y_range, cal=None):
-    """Map raw touch coordinates to screen pixels using the TOUCH calibration."""
-    cal = cal or config.TOUCH
-    nx = (raw_x - x_range[0]) / max(1, x_range[1] - x_range[0])
-    ny = (raw_y - y_range[0]) / max(1, y_range[1] - y_range[0])
-    if cal.get("swap_xy"):
-        nx, ny = ny, nx
-    if cal.get("invert_x"):
-        nx = 1 - nx
-    if cal.get("invert_y"):
-        ny = 1 - ny
+def to_pixels(raw_x, raw_y, x_range=(0, 4095), y_range=(0, 4095), cal=None, flags=None):
+    """Map raw touch coordinates to screen pixels."""
+    cal = cal if cal is not None else load_calibration()
+    if cal:
+        raw = {"x": raw_x, "y": raw_y}
+        nx = (raw[cal["x"]["axis"]] - cal["x"]["a"]) / (cal["x"]["b"] - cal["x"]["a"])
+        ny = (raw[cal["y"]["axis"]] - cal["y"]["a"]) / (cal["y"]["b"] - cal["y"]["a"])
+    else:
+        flags = flags or config.TOUCH
+        nx = (raw_x - x_range[0]) / max(1, x_range[1] - x_range[0])
+        ny = (raw_y - y_range[0]) / max(1, y_range[1] - y_range[0])
+        if flags.get("swap_xy"):
+            nx, ny = ny, nx
+        if flags.get("invert_x"):
+            nx = 1 - nx
+        if flags.get("invert_y"):
+            ny = 1 - ny
     nx, ny = min(max(nx, 0), 1), min(max(ny, 0), 1)
     return nx * theme.W, ny * theme.H
 
 
-def watch(on_tap, debounce=0.3):
-    """Blocking: call on_tap(x, y) in pixels at each finger release. Run in a thread."""
+def compute_calibration(raws, margin):
+    """Build a calibration from raw taps on 4 targets: TL, TR, BR, BL (inset by `margin` px).
+
+    Detects swapped axes, inverted axes and the real raw range from the taps alone.
+    """
+    tl, tr, br, bl = raws
+    # Moving right on screen (TL -> TR) changes the raw axis that drives screen X
+    ax = "x" if abs(tr[0] - tl[0]) >= abs(tr[1] - tl[1]) else "y"
+    ay = "y" if ax == "x" else "x"
+    i, j = (0, 1) if ax == "x" else (1, 0)  # tuple index of the axis driving screen X / Y
+
+    left, right = (tl[i] + bl[i]) / 2, (tr[i] + br[i]) / 2
+    top, bottom = (tl[j] + tr[j]) / 2, (bl[j] + br[j]) / 2
+    if abs(right - left) < 50 or abs(bottom - top) < 50:
+        raise ValueError("taps too close to each other, calibration failed")
+
+    # Targets are inset by `margin`: extrapolate to the real screen edges
+    px = (right - left) / (theme.W - 2 * margin)
+    py = (bottom - top) / (theme.H - 2 * margin)
+    return {
+        "x": {"axis": ax, "a": left - px * margin, "b": right + px * margin},
+        "y": {"axis": ay, "a": top - py * margin, "b": bottom + py * margin},
+    }
+
+
+def events(debounce=0.3):
+    """Blocking generator: yields (raw_x, raw_y, x_range, y_range) at each finger release."""
     last = 0.0
     while True:
         path = find_device()
@@ -86,6 +143,12 @@ def watch(on_tap, debounce=0.3):
                         now = time.monotonic()
                         if now - last > debounce:
                             last = now
-                            on_tap(*to_pixels(rx, ry, x_range, y_range))
+                            yield rx, ry, x_range, y_range
         except OSError:
             time.sleep(5)
+
+
+def watch(on_tap):
+    """Blocking: call on_tap(x, y) in pixels at each tap. Run in a thread."""
+    for rx, ry, x_range, y_range in events():
+        on_tap(*to_pixels(rx, ry, x_range, y_range))
