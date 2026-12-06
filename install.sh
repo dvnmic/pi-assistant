@@ -10,7 +10,7 @@ USER_NAME="${SUDO_USER:-$USER}"
 
 echo "==> Paquets système"
 sudo apt-get update
-sudo apt-get install -y python3-pil python3-venv fonts-dejavu-core git
+sudo apt-get install -y python3-pil python3-numpy python3-venv fonts-dejavu-core git
 
 echo "==> Environnement Python (.venv)"
 python3 -m venv --system-site-packages .venv
@@ -30,7 +30,7 @@ if [[ "${1:-}" == "--service" ]]; then
     echo "Service démarré : journalctl -u pi-home -f"
 else
     echo
-    echo "Terminé. Lancer :  $DIR/.venv/bin/python $DIR/tram_lcd.py"
+    echo "Terminé. Lancer :  cd $DIR && .venv/bin/python -m src"
     echo "Démarrage auto :   ./install.sh --service"
 fi
 echo "(Si tu viens d'être ajouté aux groupes video/input, reconnecte-toi.)"
