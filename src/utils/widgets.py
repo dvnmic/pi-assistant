@@ -27,10 +27,10 @@ def footer(c, error, status, index, count):
         c.dot(t.W - 14 - (count - 1 - i) * 12, 308, 3.5, t.TEAL if i == index else t.DIM)
 
 
-def button(c, box, label, color, text_color=t.BG):
+def button(c, box, label, color, text_color=t.BG, size=24):
     """Draw a big rounded button; returns its box so the caller can hit-test taps."""
     c.rect(box, 16, color)
-    c.text((box[0] + box[2]) / 2, (box[1] + box[3]) / 2, label, font(24, True), text_color, "mm")
+    c.text((box[0] + box[2]) / 2, (box[1] + box[3]) / 2, label, font(size, True), text_color, "mm")
     return box
 
 

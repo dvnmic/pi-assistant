@@ -1,19 +1,28 @@
 # pi-home
 
 Touch dashboard for a Raspberry Pi with a 3.5" LCD (480x320, framebuffer `/dev/fb0`).
-**Tap the screen to switch screens**: tram (Les Aubes) -> weather (Montpellier) -> YouTube live -> ...
+**Tap the right half of the screen for the next screen, the left half for the previous one.**
+Buttons drawn on a screen (timer, live) take priority over this.
 The on-screen text is in French; the code and docs are in English.
+
+| Screen | What it shows |
+|---|---|
+| Tram | Next two departures at Les Aubes -> Corum (TaM GTFS + realtime) |
+| Weather | Montpellier today and tomorrow (Open-Meteo) |
+| Clock | Big time, date and saint of the day (Nominis) |
+| Agenda | Next events of your Google Calendar (secret iCal URL) |
+| Timer | Kitchen timer: +1/+5/+10 min, start/pause, alarm (jumps to the screen when done) |
+| Live | Start/stop the YouTube live with the webcam |
+| Raspberry Pi | Temperature, CPU, memory, disk, uptime, IP address |
 
 ## Layout
 
 ```
 src/
   app.py            main loop (update thread, touch thread, display)
-  config.py         screen list, coordinates, refresh rates, touch calibration
-  tram/             gtfs.py (TaM GTFS + realtime), screen.py (next two trams)
-  weather/          api.py (Open-Meteo), icons.py, screen.py (today + tomorrow)
-  live/             stream.py (start/stop stream.sh), screen.py (start/stop buttons)
-  utils/            theme, canvas, widgets, framebuffer, touch, screen (base class)
+  config.py         screen list/order, coordinates, refresh rates, touch calibration
+  tram/ weather/ clock/ agenda/ timer/ live/ system/    one folder per screen
+  utils/            theme, canvas, widgets, dates, framebuffer, touch, calibrate, screen (base class)
 scripts/
   stream.sh         webcam + mic -> YouTube Live (ffmpeg)
   pi-stream.service systemd unit to stream at boot (optional)
@@ -21,7 +30,7 @@ scripts/
 
 To add a screen: create `src/<name>/screen.py` with a `Screen` subclass (`update()` fetches data,
 `render(c)` draws, optional `on_tap(x, y)` for buttons), register it in `SCREEN_TYPES` (`app.py`)
-and list it in `SCREENS` (`config.py`).
+and list it in `SCREENS` (`config.py`, the order there is the navigation order).
 
 ## Install on the Pi
 
@@ -36,6 +45,24 @@ cd ~/pi-home
 
 Update: `cd ~/pi-home && git pull && sudo systemctl restart pi-home` (or just restart the script).
 The first run downloads and parses the GTFS feed (can take a while), then it is cached.
+
+## Google Calendar (agenda screen)
+
+No OAuth or API key: use the private iCal link of your calendar.
+Google Calendar (web) -> Settings -> your calendar -> *Integrate calendar* ->
+**Secret address in iCal format**. Put it in `~/.gcal_url` (one URL per line, several calendars allowed):
+
+```bash
+echo "https://calendar.google.com/calendar/ical/....../basic.ics" > ~/.gcal_url && chmod 600 ~/.gcal_url
+```
+
+Anyone with this URL can read your calendar, so keep it out of the repo (it lives in your home folder).
+Recurring events are expanded; the next 7 days are fetched every 10 minutes (`AGENDA_DAYS` in `config.py`).
+
+## Timer alarm
+
+The alarm beeps through `aplay` (package `alsa-utils`, installed by `install.sh`). Without a speaker
+it stays silent and the screen flashes instead. Use `ALARM_DEVICE` in `config.py` to pick the output.
 
 ## YouTube live
 

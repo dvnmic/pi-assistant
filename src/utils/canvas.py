@@ -18,6 +18,14 @@ class Canvas:
     def width(self, s, font):
         return self.d.textlength(s, font=font) / t.S
 
+    def fit(self, s, font, max_width):
+        """Shorten `s` with an ellipsis so it fits in `max_width` pixels."""
+        if self.width(s, font) <= max_width:
+            return s
+        while s and self.width(s + "…", font) > max_width:
+            s = s[:-1]
+        return s.rstrip() + "…"
+
     def dot(self, x, y, r, fill):
         self.d.ellipse([(x - r) * t.S, (y - r) * t.S, (x + r) * t.S, (y + r) * t.S], fill=fill)
 

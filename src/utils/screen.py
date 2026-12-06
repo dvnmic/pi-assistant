@@ -16,6 +16,11 @@ class Screen:
         """True when the screen must be redrawn every second (e.g. a running timer)."""
         return False
 
+    @property
+    def attention(self):
+        """True when the screen needs the user now (e.g. timer finished): the app jumps to it."""
+        return False
+
     def update(self):
         """Fetch data (network...). Runs in a worker thread and may raise."""
         raise NotImplementedError

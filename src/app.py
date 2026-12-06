@@ -5,14 +5,21 @@ import threading
 import time
 
 from . import config
+from .agenda.screen import AgendaScreen
+from .clock.screen import ClockScreen
 from .live.screen import LiveScreen
+from .system.screen import SystemScreen
+from .timer.screen import TimerScreen
 from .tram.screen import TramScreen
-from .utils import calibrate, framebuffer, touch
+from .utils import calibrate, framebuffer, theme, touch
 from .utils.canvas import Canvas
 from .utils.widgets import footer
 from .weather.screen import WeatherScreen
 
-SCREEN_TYPES = {"tram": TramScreen, "weather": WeatherScreen, "live": LiveScreen}
+SCREEN_TYPES = {
+    "tram": TramScreen, "weather": WeatherScreen, "clock": ClockScreen, "agenda": AgendaScreen,
+    "timer": TimerScreen, "live": LiveScreen, "system": SystemScreen,
+}
 
 
 class App:
@@ -21,6 +28,7 @@ class App:
         self.idx = 0
         self.version = 0
         self.changed = threading.Event()
+        self._attention = {id(s): False for s in self.screens}
 
     @property
     def current(self):
@@ -41,7 +49,7 @@ class App:
     def updater(self):
         due = {id(s): 0.0 for s in self.screens}
         while True:
-            for s in self.screens:
+            for i, s in enumerate(self.screens):
                 if time.time() >= due[id(s)]:
                     try:
                         s.update()
@@ -51,14 +59,23 @@ class App:
                     due[id(s)] = time.time() + s.refresh
                     if s is self.current:
                         self.bump()
+                # A screen that starts needing attention (timer finished) takes over the display
+                att = s.attention
+                if att and not self._attention[id(s)]:
+                    self.idx = i
+                    self.bump()
+                self._attention[id(s)] = att
             time.sleep(1)
 
     def on_tap(self, x, y):
         consumed = self.current.on_tap(x, y)  # a button may consume the tap
-        print(f"tap ({x:.0f},{y:.0f}) on '{self.current.cfg['type']}' ->",
-              "button" if consumed else "next screen", flush=True)
+        action = "button"
         if not consumed:
-            self.idx = (self.idx + 1) % len(self.screens)
+            # Left half = previous screen, right half = next screen
+            step = -1 if x < theme.W / 2 else 1
+            self.idx = (self.idx + step) % len(self.screens)
+            action = "previous screen" if step < 0 else "next screen"
+        print(f"tap ({x:.0f},{y:.0f}) -> {action}", flush=True)
         self.bump()
 
     def run(self):
