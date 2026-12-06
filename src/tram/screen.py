@@ -49,12 +49,11 @@ class TramScreen(Screen):
             big = font(68, True)
             c.text(36, y0 + 12, str(m), big, t.WHITE)
             c.text(36 + c.width(str(m), big) + 10, y0 + 78, "min", font(24), t.GREY, "ls")
-        c.text(452, y0 + 18, "Départ", font(14), t.GREY, "ra")
-        c.text(452, y0 + 34, time.strftime("%H:%M", time.localtime(ts)), font(34, True), t.WHITE, "ra")
-        label, col = ("TEMPS RÉEL", t.GREEN) if live else ("HORAIRE", t.ORANGE)
-        w = c.width(label, font(12, True)) + 20
-        c.rect((452 - w, y0 + 76, 452, y0 + 98), 11, col)
-        c.text(452 - w / 2, y0 + 87, label, font(12, True), t.BG, "mm")
+        # Realtime = measured by the network; otherwise it is only the timetable
+        caption, col = ("Départ réel", t.GREEN) if live else ("Départ prévu", t.ORANGE)
+        c.dot(452 - c.width(caption, font(14)) - 12, y0 + 33, 5, col)
+        c.text(452, y0 + 24, caption, font(14), col, "ra")
+        c.text(452, y0 + 44, time.strftime("%H:%M", time.localtime(ts)), font(40, True), t.WHITE, "ra")
 
     def render(self, c):
         header(c, self.cfg["name"], "→  " + self.cfg["dest"], tram_icon)
