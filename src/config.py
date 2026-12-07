@@ -23,10 +23,10 @@ AGENDA_REFRESH = 600   # seconds
 LIVE_REFRESH = 2       # seconds (webcam presence / stream process check)
 SYSTEM_REFRESH = 3     # seconds
 
-# Memos sent from the iPhone ("Dis Siri, mémo maison", see README). The key is a secret shared
-# with the Shortcut, so it lives outside the repo (install.sh creates it).
-MEMO_PORT = 8765
-MEMO_KEY_FILE = "~/.memo_key"
+# Memos sent from the phone to a Telegram bot (see README). Both files live outside the repo:
+# the bot token is a secret, and the chat ids are the people allowed to add memos.
+MEMO_TELEGRAM_TOKEN_FILE = "~/.tgtoken"
+MEMO_TELEGRAM_CHATS_FILE = "~/.tg_chats"  # one chat id per line
 MEMO_FILE = "~/.pi_home_memos.json"  # pending memos, survives reboots
 MEMO_SNOOZE = 600                    # seconds added by the "+10 MIN" button
 MEMO_QUIET_HOURS = (22, 7)           # no beep from 22:00 to 07:00 (the screen still switches)

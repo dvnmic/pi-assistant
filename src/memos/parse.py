@@ -67,7 +67,7 @@ def parse(text, now=None):
 
 
 def spoken(due, now=None):
-    """French wording of a due time, for Siri's answer: "à 17h05", "demain à 8h00"."""
+    """French wording of a due time, for the bot's answer: "à 17h05", "demain à 8h00"."""
     now = now or datetime.now()
     at = f"à {due.hour}h{due.minute:02d}"
     if due.date() == now.date():

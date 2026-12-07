@@ -30,7 +30,7 @@ then list it in `SCREENS` in `config.py`.
 - Dependencies are managed with **uv**: `pyproject.toml` + `uv.lock` (`uv add <pkg>`, `uv sync`,
   `uv run python -m src ...`). Commit both files; do not recreate `requirements.txt`.
 - Never commit secrets: the YouTube stream key lives in `~/.ytkey` and the Google Calendar secret
-  iCal URL in `~/.gcal_url`, the memo key in `~/.memo_key` (all outside the repo).
+  iCal URL in `~/.gcal_url`, the Telegram bot token in `~/.tgtoken` (all outside the repo).
 - Preview without a Pi: `uv run python -m src --png preview.png` (demo data, one PNG per screen) or
   `uv run python -m src --window` (interactive desktop simulator).
 - Tests: `uv run pytest` (one file per screen in `tests/`, no network: mock fetches with

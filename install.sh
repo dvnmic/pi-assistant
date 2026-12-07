@@ -32,11 +32,6 @@ sudo usermod -aG video,input,audio "$USER_NAME"
 
 chmod +x scripts/stream.sh
 
-if [[ ! -s "$HOME/.memo_key" ]]; then
-    echo "==> Memo key for the iPhone Shortcut (~/.memo_key)"
-    (umask 077 && python3 -c "import secrets; print(secrets.token_urlsafe(24))" > "$HOME/.memo_key")
-fi
-
 install_unit() {  # $1 = .service file, $2 = service name
     sed -e "s|^User=.*|User=$USER_NAME|" \
         -e "s|/home/pi/pi-home|$DIR|g" \
@@ -58,5 +53,4 @@ done
 echo
 echo "Done. Dashboard: cd $DIR && .venv/bin/python -m src"
 echo "Stream:    ./scripts/stream.sh   (key in ~/.ytkey)"
-echo "Memos:     key for the iPhone Shortcut: $(cat "$HOME/.memo_key")"
 echo "(If you were just added to new groups, log out and back in.)"

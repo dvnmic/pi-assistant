@@ -12,7 +12,7 @@ The on-screen text is in French; the code and docs are in English.
 | Clock | Big time, date and saint of the day (Nominis) |
 | Agenda | Next events of your Google Calendar (secret iCal URL) |
 | Timer | Kitchen timer: +1/+5/+10 min, start/pause, alarm (jumps to the screen when done) |
-| Memos | Memos sent from the iPhone with Siri (jumps to the screen when one arrives or is due) |
+| Memos | Memos sent to a Telegram bot (jumps to the screen when one arrives or is due) |
 | Live | Start/stop the YouTube live with the webcam |
 | Raspberry Pi | Temperature, CPU, memory, disk, uptime, IP address |
 
@@ -75,39 +75,39 @@ Recurring events are expanded; the next 7 days are fetched every 10 minutes (`AG
 The alarm beeps through `aplay` (package `alsa-utils`, installed by `install.sh`). Without a speaker
 it stays silent and the screen flashes instead. Use `ALARM_DEVICE` in `config.py` to pick the output.
 
-## Memos from the iPhone ("Dis Siri, mémo maison")
+## Memos (Telegram bot)
 
-Say *"Dis Siri, mémo maison"* then *"sortir le poulet à 17h"*: the memo shows up on the LCD.
+Send a message to your Telegram bot, for example *"sortir le poulet à 17h"*, and the memo shows up on the LCD.
 The dashboard switches to the memo screen each time a memo arrives (one short beep) and again when one is due
 (full-screen alert with **C'EST FAIT** / **+10 MIN** and repeated beeps, silent from 22:00 to 07:00).
-The check button on each row removes a memo; taps elsewhere change screens as usual.
+The check button on each row removes a memo, and the bot tells the sender "✓ Fait : ...".
+Taps elsewhere change screens as usual. In the chat, `/liste` lists the pending memos.
 
 Understood times: `à 17h`, `à 17h30`, `17:30`, `à midi`, `demain à 8h`, `dans 20 min`, `dans 1h30`,
 `dans une demi-heure`... A time already past today means tomorrow; no time = a plain note.
 Memos are kept in `~/.pi_home_memos.json` (survives reboots).
 
-**Key.** `install.sh` creates `~/.memo_key` (a random secret) and prints it. Any request without it is refused.
-To make one by hand: `python3 -c "import secrets; print(secrets.token_urlsafe(24))" > ~/.memo_key && chmod 600 ~/.memo_key`.
+The Pi asks Telegram for new messages (long polling, outgoing HTTPS only): no port to open, and it
+works from anywhere.
 
-**Shortcut "Mémo maison"** (Shortcuts app on the iPhone, *+* new shortcut, named exactly *Mémo maison*):
+**Setup (once):**
 
-1. **Dicter le texte** (Dictate text).
-2. **Obtenir le contenu de l'URL** (Get contents of URL): `http://<pi-address>:8765/memo`, method **POST**,
-   header `Authorization` = `Bearer <your key>`, request body **JSON** with a text field `text` = *Texte dicté*.
-3. **Énoncer le texte** (Speak text) with *Contenu de l'URL*: Siri reads back "Noté : Sortir le poulet, à 17h00."
+1. In Telegram, talk to **@BotFather**, send `/newbot`, pick a name. It gives you a **token**.
+2. On the Pi, save it outside the repo, then restart the dashboard:
+   ```bash
+   echo "123456:ABC..." > ~/.tgtoken && chmod 600 ~/.tgtoken
+   sudo systemctl restart pi-home
+   ```
+3. Send any message to your bot. It answers *"Accès refusé. Ton identifiant est 123456789..."*.
+   Add that id to the list of allowed chats (no restart needed):
+   ```bash
+   echo "123456789  # me" >> ~/.tg_chats
+   ```
+4. Send your first memo. Each family member does step 3 the same way.
 
-**Shortcut "Mémos maison"** (optional, Siri reads the pending memos): one **Obtenir le contenu de l'URL**
-action, `http://<pi-address>:8765/memos`, method **GET**, same header, then **Énoncer le texte**.
-
-Share the shortcuts with the family through *Share > Copy iCloud link*: they contain the key, so only send them
-to people you trust. Before building them, check that Siri launches the shortcut and does not create an Apple
-reminder instead: name an empty shortcut *Mémo maison* and say the phrase.
-
-**Address.** At home, use the Pi's local address (`hostname -I`). To send memos from anywhere, install
-[Tailscale](https://tailscale.com/) on the Pi and on each iPhone, and use the Pi's Tailscale name instead:
-nothing is opened on the router. The port is `MEMO_PORT` in `config.py`.
-
-Test from a PC: `curl -H "Authorization: Bearer $(cat ~/.memo_key)" -d "pain dans 2 min" http://<pi-address>:8765/memo`.
+Anyone can find a bot by its name, which is why only the chat ids in `~/.tg_chats` can add memos.
+Keep the token secret: whoever has it controls the bot (`/revoke` in @BotFather makes a new one).
+Errors show in the screen footer (`telegram : jeton refusé`, `pas de réseau`) and in `journalctl -u pi-home`.
 
 ## YouTube live
 

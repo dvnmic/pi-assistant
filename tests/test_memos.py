@@ -1,14 +1,11 @@
-import json
 import time
-import urllib.error
-import urllib.request
 from datetime import datetime
 
 import pytest
 
 from src import config
 from src.memos import screen as memo_screen
-from src.memos import server
+from src.memos import telegram
 from src.memos.parse import parse, spoken
 from src.memos.screen import MemosScreen
 from src.memos.store import Store
@@ -66,48 +63,86 @@ def test_store_persists_sorts_and_limits(tmp_path):
         store.add("x" * 200)
 
 
+class FakeApi:
+    """Stands in for the Telegram Bot API: queued updates in, sent messages recorded."""
+
+    def __init__(self, updates=()):
+        self.updates = list(updates)
+        self.sent = []
+        self.offsets = []
+
+    def __call__(self, method, http_timeout=10, **params):
+        if method == "getUpdates":
+            self.offsets.append(params.get("offset"))
+            batch, self.updates = self.updates, []
+            return batch
+        if method == "sendMessage":
+            self.sent.append((params["chat_id"], params["text"]))
+            return {}
+        raise AssertionError(method)
+
+
+def _msg(update_id, chat, text):
+    return {"update_id": update_id, "message": {"chat": {"id": chat}, "text": text,
+                                                 "from": {"first_name": "Test"}}}
+
+
 @pytest.fixture
-def http():
-    store = Store()
-    srv = server.start(store, "secret", host="127.0.0.1", port=0)
-    base = f"http://127.0.0.1:{srv.server_address[1]}"
-
-    def call(method, path, body=None, key="secret"):
-        data = json.dumps(body).encode() if isinstance(body, dict) else (body or "").encode() or None
-        req = urllib.request.Request(base + path, data=data, method=method,
-                                     headers={"Authorization": f"Bearer {key}"})
-        try:
-            with urllib.request.urlopen(req, timeout=5) as r:
-                return r.status, r.read().decode()
-        except urllib.error.HTTPError as e:
-            return e.code, e.read().decode()
-
-    yield store, call
-    srv.shutdown()
+def bot(tmp_path, monkeypatch):
+    chats = tmp_path / "chats"
+    chats.write_text("111  # me\n-222\n", encoding="utf-8")
+    store = Store(tmp_path / "memos.json")
+    b = telegram.Bot("token", str(chats), store)
+    b._api = FakeApi()
+    monkeypatch.setattr(b, "send", lambda chat, text: b._api("sendMessage", chat_id=chat, text=text))
+    return b
 
 
-def test_server_adds_and_lists_memos(http):
-    store, call = http
-    assert call("GET", "/memos") == (200, "Aucun mémo.")
+def test_bot_adds_memos_from_allowed_chats_and_lists_them(bot):
+    bot._api.updates = [_msg(5, 111, "sortir le poulet dans 20 min"), _msg(6, -222, "acheter du pain"),
+                        _msg(7, 111, "/liste")]
+    bot.poll_once()
+    sent = bot._api.sent
+    assert sent[0][0] == 111 and sent[0][1].startswith("Noté : Sortir le poulet, à ")
+    assert sent[1] == (-222, "Noté : Acheter du pain.")
+    assert sent[2][0] == 111 and sent[2][1].startswith("• Sortir le poulet, à ")
+    assert sent[2][1].endswith("\n• Acheter du pain")
+    assert [i["chat"] for i in bot.store.items()] == [111, -222]
 
-    status, answer = call("POST", "/memo", {"text": "sortir le poulet dans 20 min"})
-    assert status == 200 and answer.startswith("Noté : Sortir le poulet, à ")
-    status, answer = call("POST", "/memo", "acheter du pain")  # plain-text body works too
-    assert (status, answer) == (200, "Noté : Acheter du pain.")
-
-    status, answer = call("GET", "/memos")
-    assert status == 200 and answer.startswith("2 mémos : Sortir le poulet, à ")
-    assert answer.endswith("Acheter du pain.")
+    # the offset is saved, so a restart does not add the same messages again
+    again = telegram.Bot("token", bot.chats_file, Store(bot.store.path))
+    again._api = FakeApi()
+    again.poll_once()
+    assert again._api.offsets == [8]
 
 
-def test_server_rejects_bad_requests(http):
-    store, call = http
-    assert call("POST", "/memo", {"text": "x"}, key="wrong")[0] == 401
-    assert call("GET", "/memos", key="")[0] == 401
-    assert call("POST", "/memo", {"text": "  "}) == (400, "Je n'ai rien compris.")
-    assert call("POST", "/memo", {"text": "x" * 200}) == (400, "Mémo trop long.")
-    assert call("POST", "/other", {"text": "x"})[0] == 404
-    assert store.items() == []
+def test_bot_refuses_unknown_chats_and_bad_memos(bot):
+    bot._api.updates = [_msg(1, 999, "acheter du pain"), _msg(2, 111, "x" * 200),
+                        _msg(3, 111, "/start"), {"update_id": 4, "message": {"chat": {"id": 111}}}]
+    bot.poll_once()
+    sent = bot._api.sent
+    assert sent[0][0] == 999 and "999" in sent[0][1] and "refusé" in sent[0][1]
+    assert sent[1] == (111, "Mémo trop long (120 caractères max).")
+    assert sent[2][1].startswith("Envoie-moi un mémo")
+    assert len(sent) == 3  # a message without text (sticker, photo) is ignored
+    assert bot.store.items() == []
+
+
+def test_read_chats_ignores_junk(tmp_path):
+    f = tmp_path / "chats"
+    f.write_text("# family\n123\n\n-456 # group\nabc\n", encoding="utf-8")
+    assert telegram.read_chats(f) == {123, -456}
+    assert telegram.read_chats(tmp_path / "missing") == set()
+
+
+class FakeBot:
+    error = None
+
+    def __init__(self):
+        self.sent = []
+
+    def send(self, chat, text):
+        self.sent.append((chat, text))
 
 
 class FakeAlarm:
@@ -128,7 +163,7 @@ def screen(monkeypatch):
     monkeypatch.setattr(memo_screen, "quiet", lambda now=None: False)
     s = MemosScreen(cfg("memos"), store=Store())
     s.alarm = FakeAlarm()
-    s.server = object()  # no real HTTP server in screen tests
+    s.bot = FakeBot()  # no real Telegram bot in screen tests
     s.status_text = lambda: ""
     s.beeps = beeps
     return s
@@ -187,11 +222,25 @@ def test_check_button_removes_a_row_and_overflow_renders(screen):
     assert first not in [i["id"] for i in screen.store.items()]
 
 
-def test_missing_key_is_reported(screen, monkeypatch, tmp_path):
-    screen.server = None
-    monkeypatch.setattr(config, "MEMO_KEY_FILE", str(tmp_path / "nope"))
-    with pytest.raises(RuntimeError, match="clé absente"):
+def test_missing_token_and_bot_errors_are_reported(screen, monkeypatch, tmp_path):
+    screen.bot = None
+    monkeypatch.setattr(config, "MEMO_TELEGRAM_TOKEN_FILE", str(tmp_path / "nope"))
+    with pytest.raises(RuntimeError, match="jeton Telegram absent"):
         screen.update()
+    screen.bot = FakeBot()
+    screen.bot.error = "pas de réseau"
+    with pytest.raises(RuntimeError, match="pas de réseau"):
+        screen.update()
+
+
+def test_done_tells_the_sender(screen):
+    item = screen.store.add("sortir le poulet", time.time() - 1, chat=111)
+    screen.store.add("note sans expéditeur")
+    assert screen.on_tap(160, 266)  # C'EST FAIT
+    assert screen.bot.sent == [(111, "✓ Fait : sortir le poulet")]
+    assert screen.on_tap(443, 91)   # check button of the remaining note: nobody to tell
+    assert screen.bot.sent == [(111, "✓ Fait : sortir le poulet")]
+    assert screen.store.items() == [] and item
 
 
 def test_quiet_hours(monkeypatch):

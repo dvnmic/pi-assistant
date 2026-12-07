@@ -1,5 +1,5 @@
-"""Memos sent from the phone ("Dis Siri, mémo maison"): a list with a check button per memo,
-and a full-screen alert with a beep when one is due. A new memo or a due one takes over the display.
+"""Memos sent from the phone through a Telegram bot: a list with a check button per memo, and a
+full-screen alert with a beep when one is due. A new memo or a due one takes over the display.
 """
 import time
 from datetime import datetime, timedelta
@@ -11,8 +11,8 @@ from ..utils.alarm import Alarm, beep_once
 from ..utils.screen import Screen
 from ..utils.theme import font
 from ..utils.widgets import button, header, hit
-from . import server
 from .store import Store
+from .telegram import Bot
 
 NEW_SECONDS = 60          # a new memo stays highlighted (and keeps the screen's attention) this long
 ROW_Y, ROW_H, ROW_STEP, MAX_ROWS = 70, 42, 46, 5
@@ -66,7 +66,7 @@ class MemosScreen(Screen):
         super().__init__(cfg)
         self.store = store or Store(config.MEMO_FILE)
         self.alarm = Alarm()
-        self.server = None
+        self.bot = None
         self._ringing_for = None  # id of the due memo the alarm rings for
         self._beeped_id = (self.store.newest() or {}).get("id")  # memos from before boot: no beep
 
@@ -93,9 +93,7 @@ class MemosScreen(Screen):
         return bool(self.store.due())  # blinking border while a memo is due
 
     def status_text(self):
-        if self.server:
-            return f"Siri : « mémo maison » (port {self.server.server_address[1]})"
-        return ""
+        return "Telegram connecté" if self.bot else ""
 
     def update(self):
         due = self.store.due()
@@ -111,28 +109,33 @@ class MemosScreen(Screen):
             self._beeped_id = new["id"]
             if not due and not quiet():
                 beep_once()
-        if self.server is None:
-            self._start_server()
+        if self.bot is None:
+            self._start_bot()
+        if self.bot.error:
+            raise RuntimeError(f"telegram : {self.bot.error}")
 
-    def _start_server(self):
-        key_file = Path(config.MEMO_KEY_FILE).expanduser()
+    def _start_bot(self):
+        token_file = Path(config.MEMO_TELEGRAM_TOKEN_FILE).expanduser()
         try:
-            key = key_file.read_text(encoding="utf-8").strip()
+            token = token_file.read_text(encoding="utf-8").strip()
         except OSError:
-            raise RuntimeError(f"clé absente : {config.MEMO_KEY_FILE}") from None
-        if not key:
-            raise RuntimeError(f"clé vide : {config.MEMO_KEY_FILE}")
-        try:
-            self.server = server.start(self.store, key, port=config.MEMO_PORT)
-        except OSError as e:
-            raise RuntimeError(f"port {config.MEMO_PORT} : {e.strerror or e}") from None
+            token = ""
+        if not token:
+            raise RuntimeError(f"jeton Telegram absent : {config.MEMO_TELEGRAM_TOKEN_FILE}")
+        self.bot = Bot(token, config.MEMO_TELEGRAM_CHATS_FILE, self.store).start()
+
+    def _done(self, memo_id):
+        """Remove a memo and tell whoever sent it that it is done."""
+        item = self.store.remove(memo_id)
+        if item and item.get("chat") is not None and self.bot:
+            self.bot.send(item["chat"], f"✓ Fait : {item['text']}")
 
     # --- actions ---
     def on_tap(self, x, y):
         due = self.store.due()
         if due:
             if hit(DONE_BUTTON, x, y, TAP_MARGIN):
-                self.store.remove(due[0]["id"])
+                self._done(due[0]["id"])
             elif hit(SNOOZE_BUTTON, x, y, TAP_MARGIN):
                 self.store.snooze(due[0]["id"], config.MEMO_SNOOZE)
             else:
@@ -143,7 +146,7 @@ class MemosScreen(Screen):
         for i, item in enumerate(self._rows()[0]):
             y0 = ROW_Y + i * ROW_STEP
             if hit((CHECK_X, y0, 468, y0 + ROW_H), x, y, TAP_MARGIN // 2):
-                self.store.remove(item["id"])
+                self._done(item["id"])
                 return True
         return False
 
@@ -186,7 +189,7 @@ class MemosScreen(Screen):
         if not items:
             c.rect((12, 72, 468, 290), 14, t.CARD)
             c.text(240, 160, "Aucun mémo", font(26, True), t.GREY, "mm")
-            c.text(240, 200, "« Dis Siri, mémo maison »", font(18), t.DIM, "mm")
+            c.text(240, 200, "Envoie un message au bot Telegram", font(18), t.DIM, "mm")
             return
         new = self._new()
         for i, item in enumerate(items):
