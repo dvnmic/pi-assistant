@@ -222,6 +222,19 @@ def test_check_button_removes_a_row_and_overflow_renders(screen):
     assert first not in [i["id"] for i in screen.store.items()]
 
 
+def test_check_button_is_easy_to_hit(screen):
+    for n in range(3):
+        screen.store.add(f"mémo {n}")
+    ids = lambda: [i["id"] for i in screen.store.items()]
+    row0, row1, row2 = ids()
+    assert screen.on_tap(479, 91)   # right edge of the screen, first row
+    assert ids() == [row1, row2]
+    assert screen.on_tap(380, 113)  # left part of the button, gap under the (new) first row
+    assert ids() == [row2]
+    assert screen.on_tap(360, 91) is False  # left of the button: the app may change screen
+    assert ids() == [row2]
+
+
 def test_missing_token_and_bot_errors_are_reported(screen, monkeypatch, tmp_path):
     screen.bot = None
     monkeypatch.setattr(config, "MEMO_TELEGRAM_TOKEN_FILE", str(tmp_path / "nope"))

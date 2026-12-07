@@ -16,7 +16,7 @@ from .telegram import Bot
 
 NEW_SECONDS = 60          # a new memo stays highlighted (and keeps the screen's attention) this long
 ROW_Y, ROW_H, ROW_STEP, MAX_ROWS = 70, 42, 46, 5
-CHECK_X = 418             # left edge of the check button of each row
+CHECK_X = 372             # left edge of the check button of each row (wide: easy to hit)
 DONE_BUTTON = (12, 236, 312, 296)
 SNOOZE_BUTTON = (324, 236, 468, 296)
 PAD = (50, 62, 104)
@@ -31,9 +31,19 @@ def memo_icon(c):
         c.line([(29, y), (43, y)], 2, t.WHITE)
 
 
-def check_icon(c, x, y, color):
-    c.dot(x, y, 14, color)
-    c.line([(x - 6, y), (x - 2, y + 5), (x + 7, y - 6)], 3, t.BG)
+def check_button(c, y, color):
+    """The check button at the right end of a row starting at `y`."""
+    c.rect((CHECK_X + 6, y + 5, 462, y + ROW_H - 5), 10, color)
+    x, mid = (CHECK_X + 6 + 462) / 2, y + ROW_H / 2
+    c.line([(x - 9, mid), (x - 3, mid + 7), (x + 10, mid - 8)], 4, t.WHITE if color == PAD else t.BG)
+
+
+def check_box(i):
+    """Tap area of the check button of row `i`: the whole right end of the row, gaps included,
+    up to the screen edge (taps near the edge of a resistive screen are the least accurate)."""
+    y0 = ROW_Y + i * ROW_STEP
+    gap = (ROW_STEP - ROW_H) / 2
+    return (CHECK_X, y0 - gap, t.W, y0 + ROW_H + gap)
 
 
 def quiet(now=None):
@@ -144,8 +154,7 @@ class MemosScreen(Screen):
             self._ringing_for = None
             return True
         for i, item in enumerate(self._rows()[0]):
-            y0 = ROW_Y + i * ROW_STEP
-            if hit((CHECK_X, y0, 468, y0 + ROW_H), x, y, TAP_MARGIN // 2):
+            if hit(check_box(i), x, y):
                 self._done(item["id"])
                 return True
         return False
@@ -210,7 +219,7 @@ class MemosScreen(Screen):
                     c.text(52, mid, label, font(18, True), t.ORANGE, "mm")
             f = font(18, is_new)
             c.text(96, mid, c.fit(item["text"], f, CHECK_X - 106), f, t.WHITE, "lm")
-            check_icon(c, CHECK_X + 25, mid, t.GREEN if is_new else PAD)
+            check_button(c, y, t.GREEN if is_new else PAD)
         if more:
             y = ROW_Y + (MAX_ROWS - 1) * ROW_STEP
             c.text(240, y + ROW_H / 2, f"+ {more} autre{'s' if more > 1 else ''}", font(16), t.GREY, "mm")
