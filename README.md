@@ -2,7 +2,7 @@
 
 Touch dashboard for a Raspberry Pi with a 3.5" LCD (480x320, framebuffer `/dev/fb0`).
 **Tap the right half of the screen for the next screen, the left half for the previous one.**
-Buttons drawn on a screen (timer, memos, live) take priority over this.
+Buttons drawn on a screen (memos, live) take priority over this.
 The on-screen text is in French; the code and docs are in English.
 
 | Screen | What it shows |
@@ -11,10 +11,8 @@ The on-screen text is in French; the code and docs are in English.
 | Weather | Montpellier today and tomorrow (Open-Meteo) |
 | Clock | Big time, date and saint of the day (Nominis) |
 | Agenda | Next events of your Google Calendar (secret iCal URL) |
-| Timer | Kitchen timer: +1/+5/+10 min, start/pause, alarm (jumps to the screen when done) |
 | Memos | Memos sent to a Telegram bot (jumps to the screen when one arrives or is due) |
 | Live | Start/stop the YouTube live with the webcam |
-| Raspberry Pi | Temperature, CPU, memory, disk, uptime, IP address |
 
 ## Dependencies
 
@@ -27,7 +25,7 @@ Add one with `uv add <package>` (commit both files).
 src/
   app.py            main loop (update thread, touch thread, display)
   config.py         screen list/order, coordinates, refresh rates, touch calibration
-  tram/ weather/ clock/ agenda/ timer/ memos/ live/ system/    one folder per screen
+  tram/ weather/ clock/ agenda/ memos/ live/    one folder per screen
   utils/            theme, canvas, widgets, dates, alarm, framebuffer, touch, calibrate, screen (base class)
 scripts/
   stream.sh         webcam + mic -> YouTube Live (ffmpeg)
@@ -70,9 +68,9 @@ out of the repo (it lives in your home folder). If one calendar fails, the foote
 (`agenda 2: lien refusé (401)`) and the others still show.
 Recurring events are expanded; the next 7 days are fetched every 10 minutes (`AGENDA_DAYS` in `config.py`).
 
-## Timer alarm
+## Memo alarm
 
-The alarm beeps through `aplay` (package `alsa-utils`, installed by `install.sh`). Without a speaker
+The memo alarm beeps through `aplay` (package `alsa-utils`, installed by `install.sh`). Without a speaker
 it stays silent and the screen flashes instead. Use `ALARM_DEVICE` in `config.py` to pick the output.
 
 ## Memos (Telegram bot)
@@ -163,6 +161,6 @@ uv run python -m src --png preview.png   # one PNG per screen, demo data
 
 In the simulator, a mouse click is a tap (same logic as the touchscreen: buttons first, then left half =
 previous, right half = next); the Left/Right arrow keys do the same. Tram, weather, saint, agenda
-(`~/.gcal_url` in your user folder) and the timer work for real. On a PC, the Pi-only parts show
-placeholders: no webcam (live screen), no CPU temperature (Pi status), no alarm sound without `aplay`.
+(`~/.gcal_url` in your user folder) and memos work for real. On a PC, the Pi-only parts show
+placeholders: no webcam (live screen), no alarm sound without `aplay`.
 Fonts differ slightly (Arial instead of DejaVu), so spacing can vary a few pixels on the Pi.

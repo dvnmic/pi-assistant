@@ -12,9 +12,9 @@ def _index(app, kind):
 
 
 def test_hidden_screens_are_left_out():
-    entries = [dict(c, hidden=c["type"] in ("timer", "system")) for c in ALL]
+    entries = [dict(c, hidden=c["type"] in ("clock", "live")) for c in ALL]
     kinds = [s.cfg["type"] for s in App(entries).screens]
-    assert "timer" not in kinds and "system" not in kinds
+    assert "clock" not in kinds and "live" not in kinds
     assert len(kinds) == len(ALL) - 2
 
     with pytest.raises(SystemExit):
@@ -41,21 +41,6 @@ def test_a_crashing_button_does_not_break_navigation(monkeypatch):
     monkeypatch.setattr(app.current, "on_tap", boom)
     app.on_tap(400, 150)  # must not raise
     assert app.idx == 0   # treated as consumed: no unexpected screen change
-
-
-def test_finished_timer_takes_over_the_display():
-    app = App(ALL)
-    timer = app.screens[_index(app, "timer")]
-    app.check_attention()
-    assert app.idx == 0
-
-    timer.finished = True
-    app.check_attention()
-    assert app.idx == _index(app, "timer")
-
-    app.idx = 0  # user leaves while it rings: no jump back until the next alarm
-    app.check_attention()
-    assert app.idx == 0
 
 
 def test_each_new_memo_takes_over_the_display():

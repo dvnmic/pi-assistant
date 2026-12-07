@@ -9,8 +9,6 @@ from .agenda.screen import AgendaScreen
 from .clock.screen import ClockScreen
 from .live.screen import LiveScreen
 from .memos.screen import MemosScreen
-from .system.screen import SystemScreen
-from .timer.screen import TimerScreen
 from .tram.screen import TramScreen
 from .utils import calibrate, framebuffer, theme, touch
 from .utils.canvas import Canvas
@@ -19,7 +17,7 @@ from .weather.screen import WeatherScreen
 
 SCREEN_TYPES = {
     "tram": TramScreen, "weather": WeatherScreen, "clock": ClockScreen, "agenda": AgendaScreen,
-    "timer": TimerScreen, "memos": MemosScreen, "live": LiveScreen, "system": SystemScreen,
+    "memos": MemosScreen, "live": LiveScreen,
 }
 
 
@@ -54,7 +52,7 @@ class App:
     # --- threads ---
     def _worker(self, s):
         """Update loop of one screen. One thread per screen, so a slow network screen (first GTFS
-        download, timeouts) never delays the others (e.g. the timer alarm)."""
+        download, timeouts) never delays the others (e.g. a due memo)."""
         while True:
             try:
                 s.update()
@@ -68,8 +66,8 @@ class App:
             time.sleep(s.refresh)
 
     def check_attention(self):
-        """Jump to a screen whose attention value just changed to something truthy: a timer that
-        finished (False -> True), or a new memo then another one (each has its own token)."""
+        """Jump to a screen whose attention value just changed to something truthy: a new memo
+        then another one (each has its own token), or a memo that falls due."""
         for i, s in enumerate(self.screens):
             att = s.attention
             if att and att != self._attention[id(s)]:

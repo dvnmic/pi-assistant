@@ -11,9 +11,7 @@ SCREENS = [
     {"type": "clock", "name": "Horloge"},
     {"type": "agenda", "name": "Agenda"},
     {"type": "memos", "name": "Mémos"},
-    {"type": "timer", "name": "Minuteur", "hidden": True},
     {"type": "live", "name": "Live YouTube"},
-    {"type": "system", "name": "Raspberry Pi", "hidden": True},
 ]
 
 TRAM_REFRESH = 30      # seconds
@@ -21,7 +19,6 @@ WEATHER_REFRESH = 900  # seconds
 CLOCK_REFRESH = 300    # seconds (saint of the day: fetched once per day, checked every 5 min)
 AGENDA_REFRESH = 600   # seconds
 LIVE_REFRESH = 2       # seconds (webcam presence / stream process check)
-SYSTEM_REFRESH = 3     # seconds
 
 # Memos sent from the phone to a Telegram bot (see README). Both files live outside the repo:
 # the bot token is a secret, and the chat ids are the people allowed to add memos.
@@ -38,7 +35,7 @@ VIDEO_DEV = "/dev/video0"  # webcam used by the live stream
 CALENDAR_URL_FILE = "~/.gcal_url"
 AGENDA_DAYS = 7  # how many days ahead to show
 
-# Kitchen timer alarm: ALSA device for `aplay -D` (None = default output)
+# Memo alarm: ALSA device for `aplay -D` (None = default output)
 ALARM_DEVICE = None
 
 # Touch calibration. Check with: python -m src --touch-test

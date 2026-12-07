@@ -13,12 +13,12 @@ class Screen:
 
     @property
     def ticks(self):
-        """True when the screen must be redrawn every second (e.g. a running timer)."""
+        """True when the screen must be redrawn every second (e.g. a ringing memo)."""
         return False
 
     @property
     def attention(self):
-        """True when the screen needs the user now (e.g. timer finished): the app jumps to it."""
+        """True when the screen needs the user now (e.g. a new memo): the app jumps to it."""
         return False
 
     def update(self):
