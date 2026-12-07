@@ -15,6 +15,11 @@ The on-screen text is in French; the code and docs are in English.
 | Live | Start/stop the YouTube live with the webcam |
 | Raspberry Pi | Temperature, CPU, memory, disk, uptime, IP address |
 
+## Dependencies
+
+Managed with [uv](https://docs.astral.sh/uv/): declared in `pyproject.toml`, pinned in `uv.lock`.
+Add one with `uv add <package>` (commit both files).
+
 ## Layout
 
 ```
@@ -37,13 +42,14 @@ and list it in `SCREENS` (`config.py`, the order there is the navigation order).
 ```bash
 git clone https://github.com/dvnmic/pi-assistant.git ~/pi-home
 cd ~/pi-home
-./install.sh                 # packages, venv, dependencies, video/input/audio groups
+./install.sh                 # system packages, uv, dependencies (uv sync), video/input/audio groups
 .venv/bin/python -m src
 ```
 
 `./install.sh --service` also installs the dashboard as a systemd service (starts at boot).
 
-Update: `cd ~/pi-home && git pull && sudo systemctl restart pi-home` (or just restart the script).
+Update: `cd ~/pi-home && git pull && uv sync --frozen && sudo systemctl restart pi-home`
+(or just restart the script).
 The first run downloads and parses the GTFS feed (can take a while), then it is cached.
 
 ## Google Calendar (agenda screen)
@@ -102,13 +108,13 @@ Calibration detects swapped/inverted axes and the real raw range, and is saved t
 
 ## Test on a PC (Windows, macOS, Linux)
 
-No Pi needed. Python 3.10+ (with Tk, included in the Windows installer):
+No Pi needed. Install [uv](https://docs.astral.sh/uv/) (`winget install astral-sh.uv` on Windows),
+it fetches Python and the dependencies by itself:
 
 ```powershell
-python -m venv .venv
-.venv\Scripts\pip install pillow -r requirements.txt
-.venv\Scripts\python -m src --window     # interactive simulator, real data
-.venv\Scripts\python -m src --png preview.png   # one PNG per screen, demo data
+uv sync
+uv run python -m src --window            # interactive simulator, real data
+uv run python -m src --png preview.png   # one PNG per screen, demo data
 ```
 
 In the simulator, a mouse click is a tap (same logic as the touchscreen: buttons first, then left half =

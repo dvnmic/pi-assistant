@@ -1,4 +1,0 @@
-requests
-gtfs-realtime-bindings
-icalendar
-recurring-ical-events

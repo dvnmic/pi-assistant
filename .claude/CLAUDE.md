@@ -26,9 +26,11 @@ then list it in `SCREENS` in `config.py`.
 
 ## Constraints
 
-- Keep it light: Pi 4 with 2 GB RAM, no heavy dependencies (Pillow, numpy, requests, gtfs-realtime-bindings, icalendar,
-  recurring-ical-events; prefer the standard library otherwise).
+- Keep it light: Pi 4 with 2 GB RAM, so no heavy dependencies; prefer the standard library.
+- Dependencies are managed with **uv**: `pyproject.toml` + `uv.lock` (`uv add <pkg>`, `uv sync`,
+  `uv run python -m src ...`). Commit both files; do not recreate `requirements.txt`.
 - Never commit secrets: the YouTube stream key lives in `~/.ytkey` and the Google Calendar secret
   iCal URL in `~/.gcal_url` (both outside the repo).
-- Preview without a Pi: `python -m src --png preview.png` (demo data, one PNG per screen).
+- Preview without a Pi: `uv run python -m src --png preview.png` (demo data, one PNG per screen) or
+  `uv run python -m src --window` (interactive desktop simulator).
 - Shell scripts must keep LF line endings (`.gitattributes` enforces it).

@@ -1,0 +1,17 @@
+[project]
+name = "pi-home"
+version = "0.1.0"
+description = "Touch dashboard for a Raspberry Pi 3.5-inch LCD: tram, weather, clock, agenda, timer, live, Pi status"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pillow",
+    "numpy",
+    "requests",
+    "gtfs-realtime-bindings",
+    "icalendar",
+    "recurring-ical-events",
+]
+
+[tool.uv]
+package = false  # an application run with `python -m src`, not a library to install

@@ -9,15 +9,23 @@ cd "$(dirname "$0")"
 DIR="$(pwd)"
 USER_NAME="${SUDO_USER:-$USER}"
 
+if [[ "$(uname -m)" != "aarch64" && "$(uname -m)" != "x86_64" ]]; then
+    echo "Warning: $(uname -m) detected. Prebuilt Pillow/numpy wheels need a 64-bit OS" >&2
+    echo "         (Raspberry Pi OS 64-bit); on 32-bit the install will try to compile them." >&2
+fi
+
 echo "==> System packages"
 sudo apt-get update
-sudo apt-get install -y python3-pil python3-numpy python3-venv fonts-dejavu-core git \
-    ffmpeg v4l-utils alsa-utils
+sudo apt-get install -y curl git fonts-dejavu-core ffmpeg v4l-utils alsa-utils
 
-echo "==> Python environment (.venv)"
-python3 -m venv --system-site-packages .venv
-.venv/bin/pip install --upgrade pip
-.venv/bin/pip install -r requirements.txt
+if ! command -v uv >/dev/null 2>&1; then
+    echo "==> Installing uv (official installer from astral.sh)"
+    curl -LsSf https://astral.sh/uv/install.sh | sh
+    export PATH="$HOME/.local/bin:$PATH"
+fi
+
+echo "==> Python environment (.venv) from uv.lock"
+uv sync --frozen
 
 echo "==> Display, touch, webcam and mic access for $USER_NAME"
 sudo usermod -aG video,input,audio "$USER_NAME"
