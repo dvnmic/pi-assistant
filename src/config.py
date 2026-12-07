@@ -10,6 +10,7 @@ SCREENS = [
     {"type": "weather", "name": "Montpellier", "lat": 43.6108, "lon": 3.8767},
     {"type": "clock", "name": "Horloge"},
     {"type": "agenda", "name": "Agenda"},
+    {"type": "memos", "name": "Mémos"},
     {"type": "timer", "name": "Minuteur", "hidden": True},
     {"type": "live", "name": "Live YouTube"},
     {"type": "system", "name": "Raspberry Pi", "hidden": True},
@@ -21,6 +22,14 @@ CLOCK_REFRESH = 300    # seconds (saint of the day: fetched once per day, checke
 AGENDA_REFRESH = 600   # seconds
 LIVE_REFRESH = 2       # seconds (webcam presence / stream process check)
 SYSTEM_REFRESH = 3     # seconds
+
+# Memos sent from the iPhone ("Dis Siri, mémo maison", see README). The key is a secret shared
+# with the Shortcut, so it lives outside the repo (install.sh creates it).
+MEMO_PORT = 8765
+MEMO_KEY_FILE = "~/.memo_key"
+MEMO_FILE = "~/.pi_home_memos.json"  # pending memos, survives reboots
+MEMO_SNOOZE = 600                    # seconds added by the "+10 MIN" button
+MEMO_QUIET_HOURS = (22, 7)           # no beep from 22:00 to 07:00 (the screen still switches)
 
 VIDEO_DEV = "/dev/video0"  # webcam used by the live stream
 

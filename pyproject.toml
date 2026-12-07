@@ -1,7 +1,7 @@
 [project]
 name = "pi-home"
 version = "0.1.0"
-description = "Touch dashboard for a Raspberry Pi 3.5-inch LCD: tram, weather, clock, agenda, timer, live, Pi status"
+description = "Touch dashboard for a Raspberry Pi 3.5-inch LCD: tram, weather, clock, agenda, timer, memos, live, Pi status"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [

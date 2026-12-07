@@ -2,7 +2,7 @@
 
 Touch dashboard for a Raspberry Pi with a 3.5" LCD (480x320, framebuffer `/dev/fb0`).
 **Tap the right half of the screen for the next screen, the left half for the previous one.**
-Buttons drawn on a screen (timer, live) take priority over this.
+Buttons drawn on a screen (timer, memos, live) take priority over this.
 The on-screen text is in French; the code and docs are in English.
 
 | Screen | What it shows |
@@ -12,6 +12,7 @@ The on-screen text is in French; the code and docs are in English.
 | Clock | Big time, date and saint of the day (Nominis) |
 | Agenda | Next events of your Google Calendar (secret iCal URL) |
 | Timer | Kitchen timer: +1/+5/+10 min, start/pause, alarm (jumps to the screen when done) |
+| Memos | Memos sent from the iPhone with Siri (jumps to the screen when one arrives or is due) |
 | Live | Start/stop the YouTube live with the webcam |
 | Raspberry Pi | Temperature, CPU, memory, disk, uptime, IP address |
 
@@ -26,8 +27,8 @@ Add one with `uv add <package>` (commit both files).
 src/
   app.py            main loop (update thread, touch thread, display)
   config.py         screen list/order, coordinates, refresh rates, touch calibration
-  tram/ weather/ clock/ agenda/ timer/ live/ system/    one folder per screen
-  utils/            theme, canvas, widgets, dates, framebuffer, touch, calibrate, screen (base class)
+  tram/ weather/ clock/ agenda/ timer/ memos/ live/ system/    one folder per screen
+  utils/            theme, canvas, widgets, dates, alarm, framebuffer, touch, calibrate, screen (base class)
 scripts/
   stream.sh         webcam + mic -> YouTube Live (ffmpeg)
   pi-stream.service systemd unit to stream at boot (optional)
@@ -73,6 +74,40 @@ Recurring events are expanded; the next 7 days are fetched every 10 minutes (`AG
 
 The alarm beeps through `aplay` (package `alsa-utils`, installed by `install.sh`). Without a speaker
 it stays silent and the screen flashes instead. Use `ALARM_DEVICE` in `config.py` to pick the output.
+
+## Memos from the iPhone ("Dis Siri, mémo maison")
+
+Say *"Dis Siri, mémo maison"* then *"sortir le poulet à 17h"*: the memo shows up on the LCD.
+The dashboard switches to the memo screen each time a memo arrives (one short beep) and again when one is due
+(full-screen alert with **C'EST FAIT** / **+10 MIN** and repeated beeps, silent from 22:00 to 07:00).
+The check button on each row removes a memo; taps elsewhere change screens as usual.
+
+Understood times: `à 17h`, `à 17h30`, `17:30`, `à midi`, `demain à 8h`, `dans 20 min`, `dans 1h30`,
+`dans une demi-heure`... A time already past today means tomorrow; no time = a plain note.
+Memos are kept in `~/.pi_home_memos.json` (survives reboots).
+
+**Key.** `install.sh` creates `~/.memo_key` (a random secret) and prints it. Any request without it is refused.
+To make one by hand: `python3 -c "import secrets; print(secrets.token_urlsafe(24))" > ~/.memo_key && chmod 600 ~/.memo_key`.
+
+**Shortcut "Mémo maison"** (Shortcuts app on the iPhone, *+* new shortcut, named exactly *Mémo maison*):
+
+1. **Dicter le texte** (Dictate text).
+2. **Obtenir le contenu de l'URL** (Get contents of URL): `http://<pi-address>:8765/memo`, method **POST**,
+   header `Authorization` = `Bearer <your key>`, request body **JSON** with a text field `text` = *Texte dicté*.
+3. **Énoncer le texte** (Speak text) with *Contenu de l'URL*: Siri reads back "Noté : Sortir le poulet, à 17h00."
+
+**Shortcut "Mémos maison"** (optional, Siri reads the pending memos): one **Obtenir le contenu de l'URL**
+action, `http://<pi-address>:8765/memos`, method **GET**, same header, then **Énoncer le texte**.
+
+Share the shortcuts with the family through *Share > Copy iCloud link*: they contain the key, so only send them
+to people you trust. Before building them, check that Siri launches the shortcut and does not create an Apple
+reminder instead: name an empty shortcut *Mémo maison* and say the phrase.
+
+**Address.** At home, use the Pi's local address (`hostname -I`). To send memos from anywhere, install
+[Tailscale](https://tailscale.com/) on the Pi and on each iPhone, and use the Pi's Tailscale name instead:
+nothing is opened on the router. The port is `MEMO_PORT` in `config.py`.
+
+Test from a PC: `curl -H "Authorization: Bearer $(cat ~/.memo_key)" -d "pain dans 2 min" http://<pi-address>:8765/memo`.
 
 ## YouTube live
 

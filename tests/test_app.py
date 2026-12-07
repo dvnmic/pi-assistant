@@ -56,3 +56,22 @@ def test_finished_timer_takes_over_the_display():
     app.idx = 0  # user leaves while it rings: no jump back until the next alarm
     app.check_attention()
     assert app.idx == 0
+
+
+def test_each_new_memo_takes_over_the_display():
+    app = App(ALL)
+    memos = app.screens[_index(app, "memos")]
+    app.check_attention()
+    assert app.idx == 0
+
+    memos.store.add("acheter du pain")
+    app.check_attention()
+    assert app.idx == _index(app, "memos")
+
+    app.idx = 0  # user leaves: no jump back for the same memo...
+    app.check_attention()
+    assert app.idx == 0
+
+    memos.store.add("arroser le basilic")  # ...but a second memo jumps again
+    app.check_attention()
+    assert app.idx == _index(app, "memos")

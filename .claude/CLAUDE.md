@@ -2,7 +2,7 @@
 
 Touch dashboard for a Raspberry Pi 4 (2 GB) with a 3.5" 480x320 LCD (framebuffer `/dev/fb0`).
 Tapping the right/left half of the screen goes to the next/previous screen (tram, weather,
-clock, agenda, timer, YouTube live, Pi status); on-screen buttons take priority.
+clock, agenda, timer, memos, YouTube live, Pi status); on-screen buttons take priority.
 
 ## Language rules
 
@@ -15,8 +15,8 @@ clock, agenda, timer, YouTube live, Pi status); on-screen buttons take priority.
 
 - `src/app.py`: main loop (update thread, touch thread, rendering to the framebuffer).
 - `src/config.py`: screen list (order = tap order), coordinates, refresh intervals, touch calibration.
-- `src/<feature>/`: one folder per screen (`tram`, `weather`, `clock`, `agenda`, `timer`, `live`,
-  `system`), each with a `Screen` subclass.
+- `src/<feature>/`: one folder per screen (`tram`, `weather`, `clock`, `agenda`, `timer`, `memos`,
+  `live`, `system`), each with a `Screen` subclass.
 - `src/utils/`: shared code (theme, canvas, widgets, framebuffer, touch, `Screen` base class).
 - `scripts/`: shell utilities (`stream.sh` for the YouTube live) and their systemd units.
 
@@ -30,7 +30,7 @@ then list it in `SCREENS` in `config.py`.
 - Dependencies are managed with **uv**: `pyproject.toml` + `uv.lock` (`uv add <pkg>`, `uv sync`,
   `uv run python -m src ...`). Commit both files; do not recreate `requirements.txt`.
 - Never commit secrets: the YouTube stream key lives in `~/.ytkey` and the Google Calendar secret
-  iCal URL in `~/.gcal_url` (both outside the repo).
+  iCal URL in `~/.gcal_url`, the memo key in `~/.memo_key` (all outside the repo).
 - Preview without a Pi: `uv run python -m src --png preview.png` (demo data, one PNG per screen) or
   `uv run python -m src --window` (interactive desktop simulator).
 - Tests: `uv run pytest` (one file per screen in `tests/`, no network: mock fetches with

@@ -8,6 +8,7 @@ from . import config
 from .agenda.screen import AgendaScreen
 from .clock.screen import ClockScreen
 from .live.screen import LiveScreen
+from .memos.screen import MemosScreen
 from .system.screen import SystemScreen
 from .timer.screen import TimerScreen
 from .tram.screen import TramScreen
@@ -18,7 +19,7 @@ from .weather.screen import WeatherScreen
 
 SCREEN_TYPES = {
     "tram": TramScreen, "weather": WeatherScreen, "clock": ClockScreen, "agenda": AgendaScreen,
-    "timer": TimerScreen, "live": LiveScreen, "system": SystemScreen,
+    "timer": TimerScreen, "memos": MemosScreen, "live": LiveScreen, "system": SystemScreen,
 }
 
 
@@ -32,7 +33,7 @@ class App:
         self.idx = 0
         self.version = 0
         self.changed = threading.Event()
-        self._attention = {id(s): False for s in self.screens}
+        self._attention = {id(s): None for s in self.screens}
         self._last_key = None
 
     @property
@@ -67,10 +68,11 @@ class App:
             time.sleep(s.refresh)
 
     def check_attention(self):
-        """Jump to a screen that just started needing attention (e.g. timer finished)."""
+        """Jump to a screen whose attention value just changed to something truthy: a timer that
+        finished (False -> True), or a new memo then another one (each has its own token)."""
         for i, s in enumerate(self.screens):
             att = s.attention
-            if att and not self._attention[id(s)]:
+            if att and att != self._attention[id(s)]:
                 self.idx = i
                 self.bump()
             self._attention[id(s)] = att

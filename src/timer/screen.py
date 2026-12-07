@@ -6,7 +6,7 @@ from ..utils import theme as t
 from ..utils.screen import Screen
 from ..utils.theme import font
 from ..utils.widgets import button, header, hit
-from .alarm import Alarm
+from ..utils.alarm import Alarm
 
 MAX_SECONDS = 99 * 60
 ADD_BUTTONS = [((12, 182, 156, 230), "+1 min", 60),

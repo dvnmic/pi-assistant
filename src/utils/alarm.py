@@ -27,6 +27,25 @@ def _make_wav():
         w.writeframes(bytes(frames))
 
 
+def _play():
+    """Play the three-beep sound once (blocking). Raises OSError/SubprocessError without aplay."""
+    if not WAV.exists():
+        _make_wav()
+    cmd = ["aplay", "-q"] + (["-D", config.ALARM_DEVICE] if config.ALARM_DEVICE else []) + [str(WAV)]
+    subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                   stderr=subprocess.DEVNULL, timeout=10)
+
+
+def beep_once():
+    """Play the beeps a single time, in the background (e.g. a new memo arrived)."""
+    def run():
+        try:
+            _play()
+        except (OSError, subprocess.SubprocessError):
+            pass
+    threading.Thread(target=run, daemon=True).start()
+
+
 class Alarm:
     def __init__(self):
         self._stop = threading.Event()
@@ -44,14 +63,10 @@ class Alarm:
 
     def _loop(self):
         try:
-            if not WAV.exists():
-                _make_wav()
-            cmd = ["aplay", "-q"] + (["-D", config.ALARM_DEVICE] if config.ALARM_DEVICE else []) + [str(WAV)]
             for _ in range(MAX_SECONDS // 2):
                 if self._stop.is_set():
                     break
-                subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                               stderr=subprocess.DEVNULL, timeout=10)
+                _play()
                 self._stop.wait(1.0)
         except (OSError, subprocess.SubprocessError):
             pass  # no aplay / no sound card: the visual alarm still works
