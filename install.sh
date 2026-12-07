@@ -25,7 +25,7 @@ if ! command -v uv >/dev/null 2>&1; then
 fi
 
 echo "==> Python environment (.venv) from uv.lock"
-uv sync --frozen
+uv sync --frozen --no-dev  # no test tools on the Pi
 
 echo "==> Display, touch, webcam and mic access for $USER_NAME"
 sudo usermod -aG video,input,audio "$USER_NAME"

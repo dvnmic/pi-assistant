@@ -15,3 +15,12 @@ dependencies = [
 
 [tool.uv]
 package = false  # an application run with `python -m src`, not a library to install
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

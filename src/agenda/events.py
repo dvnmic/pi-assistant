@@ -19,8 +19,8 @@ def read_urls(path):
 def _local(value):
     """date/datetime from an ICS property -> (aware local datetime, is_all_day)."""
     if isinstance(value, dt.datetime):
-        # Floating (naive) times are taken as local time
-        return (value.astimezone() if value.tzinfo else value.astimezone()), False
+        # astimezone() converts aware times and treats floating (naive) ones as local time
+        return value.astimezone(), False
     return dt.datetime.combine(value, dt.time.min).astimezone(), True
 
 

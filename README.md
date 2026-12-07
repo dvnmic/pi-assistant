@@ -48,7 +48,7 @@ cd ~/pi-home
 
 `./install.sh --service` also installs the dashboard as a systemd service (starts at boot).
 
-Update: `cd ~/pi-home && git pull && uv sync --frozen && sudo systemctl restart pi-home`
+Update: `cd ~/pi-home && git pull && uv sync --frozen --no-dev && sudo systemctl restart pi-home`
 (or just restart the script).
 The first run downloads and parses the GTFS feed (can take a while), then it is cached.
 
@@ -105,6 +105,14 @@ release is unreliable on resistive screens). Re-run `--calibrate` after upgradin
 Calibration detects swapped/inverted axes and the real raw range, and is saved to
 `touch_calibration.json` (git-ignored, per device). Without it, the `TOUCH` flags in
 `src/config.py` are used. To force a device: `TOUCH_DEVICE=/dev/input/event0 .venv/bin/python -m src`.
+
+## Tests
+
+One test file per screen in `tests/` (no network, no Pi needed):
+
+```powershell
+uv run pytest
+```
 
 ## Test on a PC (Windows, macOS, Linux)
 

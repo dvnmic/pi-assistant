@@ -47,29 +47,43 @@ class App:
         return c.result()
 
     # --- threads ---
-    def updater(self):
-        due = {id(s): 0.0 for s in self.screens}
+    def _worker(self, s):
+        """Update loop of one screen. One thread per screen, so a slow network screen (first GTFS
+        download, timeouts) never delays the others (e.g. the timer alarm)."""
         while True:
-            for i, s in enumerate(self.screens):
-                if time.time() >= due[id(s)]:
-                    try:
-                        s.update()
-                        s.error, s.updated = None, time.time()
-                    except Exception as e:
-                        s.error = str(e)
-                    due[id(s)] = time.time() + s.refresh
-                    if s is self.current:
-                        self.bump()
-                # A screen that starts needing attention (timer finished) takes over the display
-                att = s.attention
-                if att and not self._attention[id(s)]:
-                    self.idx = i
-                    self.bump()
-                self._attention[id(s)] = att
-            time.sleep(1)
+            try:
+                s.update()
+                s.error, s.updated = None, time.time()
+            except Exception as e:
+                if str(e) != s.error:
+                    print(f"[{s.cfg['type']}] update failed: {e}", flush=True)
+                s.error = str(e)
+            if s is self.current:
+                self.bump()
+            time.sleep(s.refresh)
+
+    def check_attention(self):
+        """Jump to a screen that just started needing attention (e.g. timer finished)."""
+        for i, s in enumerate(self.screens):
+            att = s.attention
+            if att and not self._attention[id(s)]:
+                self.idx = i
+                self.bump()
+            self._attention[id(s)] = att
+
+    def updater(self):
+        for s in self.screens:
+            threading.Thread(target=self._worker, args=(s,), daemon=True).start()
+        while True:
+            self.check_attention()
+            time.sleep(0.5)
 
     def on_tap(self, x, y):
-        consumed = self.current.on_tap(x, y)  # a button may consume the tap
+        try:
+            consumed = self.current.on_tap(x, y)  # a button may consume the tap
+        except Exception as e:  # never let a screen bug kill the touch thread
+            print(f"[{self.current.cfg['type']}] tap failed: {e}", flush=True)
+            consumed = True
         action = "button"
         if not consumed:
             # Left half = previous screen, right half = next screen

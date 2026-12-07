@@ -16,7 +16,7 @@ SCREENS = [
 
 TRAM_REFRESH = 30      # seconds
 WEATHER_REFRESH = 900  # seconds
-CLOCK_REFRESH = 3600   # seconds (saint of the day)
+CLOCK_REFRESH = 300    # seconds (saint of the day: fetched once per day, checked every 5 min)
 AGENDA_REFRESH = 600   # seconds
 LIVE_REFRESH = 2       # seconds (webcam presence / stream process check)
 SYSTEM_REFRESH = 3     # seconds

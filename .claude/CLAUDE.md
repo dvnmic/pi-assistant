@@ -33,4 +33,6 @@ then list it in `SCREENS` in `config.py`.
   iCal URL in `~/.gcal_url` (both outside the repo).
 - Preview without a Pi: `uv run python -m src --png preview.png` (demo data, one PNG per screen) or
   `uv run python -m src --window` (interactive desktop simulator).
+- Tests: `uv run pytest` (one file per screen in `tests/`, no network: mock fetches with
+  monkeypatch). Add or update the screen's test when changing a screen; keep them passing.
 - Shell scripts must keep LF line endings (`.gitattributes` enforces it).

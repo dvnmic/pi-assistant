@@ -33,9 +33,9 @@ class Alarm:
         self._thread = None
 
     def start(self):
+        self._stop.clear()  # also revives a loop that is still alive but was asked to stop
         if self._thread and self._thread.is_alive():
             return
-        self._stop.clear()
         self._thread = threading.Thread(target=self._loop, daemon=True)
         self._thread.start()
 

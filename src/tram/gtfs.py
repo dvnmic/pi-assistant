@@ -24,7 +24,9 @@ def fetch(name):
 def gtfs_path():
     f = CACHE / "GTFS.zip"
     if not f.exists() or time.time() - f.stat().st_mtime > 12 * 3600:
-        f.write_bytes(fetch("GTFS.zip"))
+        tmp = f.with_suffix(".tmp")  # write then rename: an interrupted download never
+        tmp.write_bytes(fetch("GTFS.zip"))  # leaves a corrupt zip in the cache
+        tmp.replace(f)
     return f
 
 
@@ -49,38 +51,45 @@ def active_services(z, today):
 
 
 def find_trips(frm=FROM, to=TO):
-    """Today's trips going through `frm` then `to` (short direction only).
+    """Trips of yesterday's and today's service going through `frm` then `to` (short direction).
     The result is cached in memory: stop_times.txt is heavy to parse on a Pi."""
     path = gtfs_path(); today = dt.date.today()
     key = (frm.lower(), to.lower(), today, path.stat().st_mtime)
     if key in _trips_cache:
         return _trips_cache[key]
     frm, to = frm.lower(), to.lower()
-    z = zipfile.ZipFile(path)
-    stops = {r["stop_id"]: r["stop_name"].lower() for r in rows(z, "stops.txt")}
-    a_ids = {i for i, n in stops.items() if frm in n}
-    c_ids = {i for i, n in stops.items() if n.strip() == to or n.startswith(to + " ")}
-    tram = {r["route_id"] for r in rows(z, "routes.txt") if r["route_type"] == "0"}
-    svc = active_services(z, today)
-    trips = {r["trip_id"]: r for r in rows(z, "trips.txt")
-             if r["route_id"] in tram and r["service_id"] in svc}
-    seq = {}
-    for r in rows(z, "stop_times.txt"):
-        if r["trip_id"] in trips:
-            seq.setdefault(r["trip_id"], []).append(
-                (int(r["stop_sequence"]), r["stop_id"], r["departure_time"] or r["arrival_time"]))
-    found = []
-    for tid, lst in seq.items():
-        lst.sort()
-        a = next((i for i, s in enumerate(lst) if s[1] in a_ids), None)
-        c = next((i for i, s in enumerate(lst) if s[1] in c_ids and a is not None and i > a), None)
-        if a is not None and c is not None:
-            found.append((c - a, tid, lst[a][1], lst[a][2], trips[tid]))
-    res = []
-    if found:
-        best = min(f[0] for f in found)          # keep only the short direction
-        midnight = dt.datetime.combine(today, dt.time()).timestamp()
-        res = [(tid, sid, midnight + secs(t), tr) for gap, tid, sid, t, tr in found if gap == best]
+    with zipfile.ZipFile(path) as z:  # closed afterwards, so the cache file can be replaced
+        stops = {r["stop_id"]: r["stop_name"].lower() for r in rows(z, "stops.txt")}
+        a_ids = {i for i, n in stops.items() if frm in n}
+        c_ids = {i for i, n in stops.items() if n.strip() == to or n.startswith(to + " ")}
+        tram = {r["route_id"] for r in rows(z, "routes.txt") if r["route_type"] == "0"}
+        # Trips after midnight (e.g. "24:30:00") belong to the previous day's service
+        yesterday = today - dt.timedelta(days=1)
+        svc = {today: active_services(z, today), yesterday: active_services(z, yesterday)}
+        trips = {r["trip_id"]: r for r in rows(z, "trips.txt")
+                 if r["route_id"] in tram and r["service_id"] in svc[today] | svc[yesterday]}
+        seq = {}
+        for r in rows(z, "stop_times.txt"):
+            if r["trip_id"] in trips:
+                seq.setdefault(r["trip_id"], []).append(
+                    (int(r["stop_sequence"]), r["stop_id"], r["departure_time"] or r["arrival_time"]))
+        found = []
+        for tid, lst in seq.items():
+            lst.sort()
+            a = next((i for i, s in enumerate(lst) if s[1] in a_ids), None)
+            c = next((i for i, s in enumerate(lst) if s[1] in c_ids and a is not None and i > a), None)
+            if a is not None and c is not None:
+                found.append((c - a, tid, lst[a][1], lst[a][2], trips[tid]))
+        res = []
+        if found:
+            best = min(f[0] for f in found)          # keep only the short direction
+            for gap, tid, sid, t, tr in found:
+                if gap != best:
+                    continue
+                for day in (yesterday, today):
+                    if tr["service_id"] in svc[day]:
+                        midnight = dt.datetime.combine(day, dt.time()).timestamp()
+                        res.append((tid, sid, midnight + secs(t), tr))
     _trips_cache.clear()
     _trips_cache[key] = res
     return res
@@ -99,12 +108,21 @@ def realtime():
     return out
 
 
+def departure(sched, rt_time, max_shift=3600):
+    """(time, live) for one stop: the realtime prediction when it is plausible for this
+    scheduled time, else the schedule. The realtime feed is keyed by trip only, so the same
+    trip_id on yesterday's and today's service must not both take today's prediction."""
+    if rt_time and abs(rt_time - sched) <= max_shift:
+        return rt_time, True
+    return sched, False
+
+
 def next_trams(n=3, frm=FROM, to=TO):
     rt, now, res = realtime(), time.time(), []
     for tid, sid, sched, tr in find_trips(frm, to):
-        t = rt.get((tid, sid), sched)
+        t, live = departure(sched, rt.get((tid, sid)))
         if t >= now - 30:
-            res.append((t, tr.get("trip_headsign", ""), (tid, sid) in rt))
+            res.append((t, tr.get("trip_headsign", ""), live))
     return sorted(res)[:n]
 
 

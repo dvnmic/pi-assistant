@@ -20,6 +20,8 @@ class ClockScreen(Screen):
     def update(self):
         from . import saint  # lazy import
         today = dt.date.today()
+        if self.saint_date == today:
+            return
         try:
             self.saint, self.saint_date = saint.get_saint(), today
         except Exception:
