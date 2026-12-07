@@ -23,8 +23,12 @@ SCREEN_TYPES = {
 
 
 class App:
-    def __init__(self):
-        self.screens = [SCREEN_TYPES[c["type"]](c) for c in config.SCREENS]
+    def __init__(self, entries=None):
+        entries = config.SCREENS if entries is None else entries
+        # Hidden screens are not created at all: no update thread, no fetch, no attention jump.
+        self.screens = [SCREEN_TYPES[c["type"]](c) for c in entries if not c.get("hidden")]
+        if not self.screens:
+            raise SystemExit("config.SCREENS: every screen is hidden")
         self.idx = 0
         self.version = 0
         self.changed = threading.Event()

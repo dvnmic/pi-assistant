@@ -2,6 +2,7 @@
 
 Tap the right half of the screen for the next entry of SCREENS, the left half for the previous one
 (buttons drawn on a screen take priority over this).
+Add "hidden": True to an entry to remove that screen without deleting its settings.
 """
 
 SCREENS = [
@@ -9,9 +10,9 @@ SCREENS = [
     {"type": "weather", "name": "Montpellier", "lat": 43.6108, "lon": 3.8767},
     {"type": "clock", "name": "Horloge"},
     {"type": "agenda", "name": "Agenda"},
-    {"type": "timer", "name": "Minuteur"},
+    {"type": "timer", "name": "Minuteur", "hidden": True},
     {"type": "live", "name": "Live YouTube"},
-    {"type": "system", "name": "Raspberry Pi"},
+    {"type": "system", "name": "Raspberry Pi", "hidden": True},
 ]
 
 TRAM_REFRESH = 30      # seconds

@@ -1,12 +1,28 @@
+import pytest
+
+from src import config
 from src.app import App
+
+# Every configured screen, visible, so these tests do not depend on what is hidden in config.py.
+ALL = [{k: v for k, v in c.items() if k != "hidden"} for c in config.SCREENS]
 
 
 def _index(app, kind):
     return [s.cfg["type"] for s in app.screens].index(kind)
 
 
+def test_hidden_screens_are_left_out():
+    entries = [dict(c, hidden=c["type"] in ("timer", "system")) for c in ALL]
+    kinds = [s.cfg["type"] for s in App(entries).screens]
+    assert "timer" not in kinds and "system" not in kinds
+    assert len(kinds) == len(ALL) - 2
+
+    with pytest.raises(SystemExit):
+        App([dict(c, hidden=True) for c in ALL])
+
+
 def test_left_half_goes_back_right_half_goes_forward_with_wrap():
-    app = App()
+    app = App(ALL)
     n = len(app.screens)
     app.idx = 0
     app.on_tap(400, 150)
@@ -17,7 +33,7 @@ def test_left_half_goes_back_right_half_goes_forward_with_wrap():
 
 
 def test_a_crashing_button_does_not_break_navigation(monkeypatch):
-    app = App()
+    app = App(ALL)
 
     def boom(x, y):
         raise RuntimeError("bug in a screen")
@@ -28,7 +44,7 @@ def test_a_crashing_button_does_not_break_navigation(monkeypatch):
 
 
 def test_finished_timer_takes_over_the_display():
-    app = App()
+    app = App(ALL)
     timer = app.screens[_index(app, "timer")]
     app.check_attention()
     assert app.idx == 0

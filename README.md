@@ -36,6 +36,7 @@ scripts/
 To add a screen: create `src/<name>/screen.py` with a `Screen` subclass (`update()` fetches data,
 `render(c)` draws, optional `on_tap(x, y)` for buttons), register it in `SCREEN_TYPES` (`app.py`)
 and list it in `SCREENS` (`config.py`, the order there is the navigation order).
+To hide a screen without deleting its settings, add `"hidden": True` to its entry in `SCREENS`.
 
 ## Install on the Pi
 
