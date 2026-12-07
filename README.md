@@ -67,6 +67,8 @@ public, otherwise Google answers 401/404). Anyone with the secret URL can read y
 out of the repo (it lives in your home folder). If one calendar fails, the footer names it
 (`agenda 2: lien refusé (401)`) and the others still show.
 Recurring events are expanded; the next 7 days are fetched every 10 minutes (`AGENDA_DAYS` in `config.py`).
+Emoji in event titles (and in memos) are drawn in color with the `fonts-noto-color-emoji` package,
+installed by `install.sh` (Segoe UI Emoji on Windows); without an emoji font they are left out.
 
 ## Memo alarm
 

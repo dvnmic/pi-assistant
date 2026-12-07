@@ -16,7 +16,7 @@ fi
 
 echo "==> System packages"
 sudo apt-get update
-sudo apt-get install -y curl git fonts-dejavu-core ffmpeg v4l-utils alsa-utils
+sudo apt-get install -y curl git fonts-dejavu-core fonts-noto-color-emoji ffmpeg v4l-utils alsa-utils
 
 if ! command -v uv >/dev/null 2>&1; then
     echo "==> Installing uv (official installer from astral.sh)"

@@ -2,6 +2,7 @@ import datetime as dt
 
 from src.agenda import events
 from src.agenda.screen import AgendaScreen
+from src.utils import theme as t
 from tests.helpers import cfg, render
 
 
@@ -80,4 +81,35 @@ def test_one_broken_calendar_does_not_hide_the_others(monkeypatch):
 
     assert screen.events == [good]
     assert "agenda 2" in screen.status_text()
+    render(screen)
+
+
+def test_emoji_are_split_from_text_and_never_cut_in_half():
+    from src.utils import emoji
+    from src.utils.canvas import Canvas
+
+    family = "\U0001F468‍\U0001F469‍\U0001F467"  # one ZWJ sequence
+    assert emoji.split(f"🎂 Fête {family}!") == [(True, "🎂"), (False, " Fête "), (True, family), (False, "!")]
+    assert emoji.split("Tram → Corum ✈️") == [(False, "Tram → Corum "), (True, "✈️")]  # arrows stay text
+    assert emoji.split("a️‍b") == [(True, "a️"), (False, "b")]
+
+    c = Canvas()
+    f = t.font(20)
+    title = "Réunion " + family * 10
+    short = c.fit(title, f, 150)
+    assert c.width(short, f) <= 150
+    body = short[:-1].rstrip()  # without the ellipsis
+    assert body == "Réunion" or body.endswith(family)
+
+
+def test_emoji_titles_render_with_or_without_an_emoji_font(monkeypatch):
+    from src.utils import emoji
+
+    screen = AgendaScreen(cfg("agenda"))
+    screen.demo()
+    screen.events[0]["title"] = "🎉 Fête 🇫🇷 \U0001F468‍\U0001F469‍\U0001F467"
+    render(screen)
+
+    monkeypatch.setattr(emoji, "_font", False)  # no emoji font installed: emoji are dropped
+    monkeypatch.setattr(emoji, "_cache", {})
     render(screen)

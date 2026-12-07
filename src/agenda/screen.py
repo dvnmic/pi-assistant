@@ -51,8 +51,8 @@ class AgendaScreen(Screen):
         self.events = [
             mk(0, now.hour, 0, "Réunion d'équipe", dur=2),
             mk(0, 19, 30, "Dîner chez Marie et Thomas avec les enfants"),
-            mk(1, 0, 0, "Anniversaire de Léa", all_day=True),
-            mk(2, 9, 15, "Rendez-vous dentiste"),
+            mk(1, 0, 0, "🎂 Anniversaire de Léa", all_day=True),
+            mk(2, 9, 15, "Rendez-vous dentiste 🦷"),
         ]
         self.updated = time.time()
 
