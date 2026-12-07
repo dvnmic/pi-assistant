@@ -100,9 +100,19 @@ Calibration detects swapped/inverted axes and the real raw range, and is saved t
 `touch_calibration.json` (git-ignored, per device). Without it, the `TOUCH` flags in
 `src/config.py` are used. To force a device: `TOUCH_DEVICE=/dev/input/event0 .venv/bin/python -m src`.
 
-## Preview without a Pi
+## Test on a PC (Windows, macOS, Linux)
 
-```bash
-pip install pillow
-python -m src --png preview.png    # one PNG per screen, demo data
+No Pi needed. Python 3.10+ (with Tk, included in the Windows installer):
+
+```powershell
+python -m venv .venv
+.venv\Scripts\pip install pillow -r requirements.txt
+.venv\Scripts\python -m src --window     # interactive simulator, real data
+.venv\Scripts\python -m src --png preview.png   # one PNG per screen, demo data
 ```
+
+In the simulator, a mouse click is a tap (same logic as the touchscreen: buttons first, then left half =
+previous, right half = next); the Left/Right arrow keys do the same. Tram, weather, saint, agenda
+(`~/.gcal_url` in your user folder) and the timer work for real. On a PC, the Pi-only parts show
+placeholders: no webcam (live screen), no CPU temperature (Pi status), no alarm sound without `aplay`.
+Fonts differ slightly (Arial instead of DejaVu), so spacing can vary a few pixels on the Pi.

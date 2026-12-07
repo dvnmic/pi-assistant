@@ -29,6 +29,7 @@ class App:
         self.version = 0
         self.changed = threading.Event()
         self._attention = {id(s): False for s in self.screens}
+        self._last_key = None
 
     @property
     def current(self):
@@ -78,17 +79,21 @@ class App:
         print(f"tap ({x:.0f},{y:.0f}) -> {action}", flush=True)
         self.bump()
 
+    def needs_redraw(self):
+        """True when something visible changed since the last call (screen, data, clock)."""
+        clock = time.strftime("%H:%M:%S" if self.current.ticks else "%H:%M")
+        key = (self.idx, self.version, clock)
+        changed = key != self._last_key
+        self._last_key = key
+        return changed
+
     def run(self):
         threading.Thread(target=self.updater, daemon=True).start()
         threading.Thread(target=touch.watch, args=(self.on_tap,), daemon=True).start()
-        last = None
         while True:
             self.changed.wait(1)
             self.changed.clear()
-            clock = time.strftime("%H:%M:%S" if self.current.ticks else "%H:%M")
-            key = (self.idx, self.version, clock)
-            if key != last:
-                last = key
+            if self.needs_redraw():
                 framebuffer.show(self.draw())
 
 
@@ -111,9 +116,46 @@ def touch_test():
         print(f"raw=({rx},{ry}) ranges=({x_range},{y_range}) -> pixel x={x:.0f} y={y:.0f}", flush=True)
 
 
+def window(scale=2, duration=None, app=None):
+    """Desktop simulator (Windows/macOS/Linux): the LCD in a window, mouse click = tap.
+
+    Left/Right arrow keys tap the left/right half of the screen. `duration` (seconds) closes
+    the window automatically (used by tests).
+    """
+    import tkinter as tk
+    from PIL import Image, ImageTk
+
+    app = app or App()
+    threading.Thread(target=app.updater, daemon=True).start()
+    root = tk.Tk()
+    root.title("pi-home (simulator)")
+    root.resizable(False, False)
+    label = tk.Label(root, bd=0)
+    label.pack()
+
+    def redraw():
+        if app.needs_redraw():
+            img = app.draw().resize((theme.W * scale, theme.H * scale), Image.LANCZOS)
+            photo = ImageTk.PhotoImage(img)
+            label.configure(image=photo)
+            label.image = photo  # keep a reference, or Tk garbage-collects it
+        root.after(100, redraw)
+
+    label.bind("<Button-1>", lambda e: app.on_tap(e.x / scale, e.y / scale))
+    root.bind("<Left>", lambda e: app.on_tap(theme.W * 0.1, theme.H * 0.5))
+    root.bind("<Right>", lambda e: app.on_tap(theme.W * 0.9, theme.H * 0.5))
+    if duration:
+        root.after(int(duration * 1000), root.destroy)
+    redraw()
+    root.mainloop()
+    return app
+
+
 def main():
     if "--png" in sys.argv:
         preview(sys.argv[sys.argv.index("--png") + 1])
+    elif "--window" in sys.argv:
+        window()
     elif "--touch-test" in sys.argv:
         touch_test()
     elif "--calibrate" in sys.argv:
